@@ -3,6 +3,7 @@ module github.com/akazdayo/emotional-meet
 go 1.27.4
 
 require (
+	github.com/coder/websocket v1.8.15
 	github.com/gofiber/fiber/v3 v3.8.0
 	github.com/mattn/go-sqlite3 v1.14.55
 )

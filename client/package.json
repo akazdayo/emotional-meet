@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "@moq/net": "^0.22.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "esbuild deps.ts --bundle --format=esm --minify --outfile=../web/moq.js"
+  }
+}

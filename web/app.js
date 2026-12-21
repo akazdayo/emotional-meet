@@ -1,6 +1,10 @@
-'use strict'
+import { startMedia } from './media.js'
+let media
 const $ = (selector) => document.querySelector(selector)
 const paths = {
+  screen: 'M2 4h20v14H2z M12 18v3 M7 21h10 M12 15V7 M8 11l4-4 4 4',
+  camera: 'M3 5h12v14H3z M15 10l7-4v12l-7-4',
+  mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6',
   cameraOff:
     'M2 2l20 20M7 5h7q2 0 2 2v6m0-3 6-4v12l-3-2M3 6q-1 0-1 2v9q0 2 2 2h10q2 0 2-2',
   mute: 'M3 3l18 18M9 5a3 3 0 0 1 6 0v6m-6-2v2a3 3 0 0 0 4 3M5 10v1a7 7 0 0 0 11 6m3-6v-1M12 18v4m-4 0h8',
@@ -139,7 +143,8 @@ const moods = [
   { key: 'sad', label: '悲しい' },
 ]
 const moodMap = Object.fromEntries(moods.map((m) => [m.key, m]))
-let myMood = 'normal'
+let myMood = 'normal',
+  manualMoodUntil = 0
 function mascot(m) {
   const animal = parseInt(m.id.slice(0, 4), 16) % 4
   const ears = [
@@ -167,6 +172,7 @@ function openMeeting(r) {
   panel = matchMedia('(max-width: 860px)').matches ? '' : 'roster'
   pinned = lastRead = ''
   myMood = 'normal'
+  manualMoodUntil = 0
   state = null
   started = 0
   document.body.classList.add('meeting')
@@ -177,31 +183,39 @@ function openMeeting(r) {
  <button class="primary copy">${icon('link')} 招待</button>
  </div>
  <div class="muse" data-mood="normal">
- <button type="button" id="museToggle" class="museCard" aria-controls="museMenu" aria-expanded="false" aria-label="Museの表情を変更（現在：普通）">
+ <button type="button" id="museToggle" class="museCard" aria-controls="museMenu" aria-expanded="false" aria-label="neoの表情を変更（現在：普通）">
  <img id="museImg" src="/muse-normal.svg" alt="普通">
- <span class="museName">Muse</span>
+ <span class="museName">neo</span>
  <span id="museLabel">普通</span>
  </button>
  <div id="museMenu" class="museMenu" hidden>${moods.map((m) => `<button type="button" data-mood="${m.key}" aria-pressed="${m.key === myMood}"><img src="/muse-${m.key}.svg" alt=""><span>${m.label}</span></button>`).join('')}</div>
  </div>
  <div class="stage">
  <div class="canvas">
+ <div class="atmosphereStrip">
+ <emotional-atmosphere id="roomAtmosphereBar" execution-mode="worker" mode="ambient-bar" log-kappa="9" calibration-ms="8000"></emotional-atmosphere>
+ </div>
+ <div class="shares"></div>
  <div class="people"></div>
  </div>
  <aside hidden>
- <div class="tabs"><button data-panel="roster">参加者</button><button data-panel="chat">チャット</button><button id="collapse" aria-label="パネルを閉じる">${icon('x')}</button></div>
+ <div class="tabs"><button data-panel="roster">参加者</button><button data-panel="chat">チャット</button><button data-panel="atmosphere">空気感</button><button id="collapse" aria-label="パネルを閉じる">${icon('x')}</button></div>
  <div id="roster"></div>
  <div id="chat" hidden>
  <div id="messages" role="log"></div>
  <form id="compose"><input aria-label="メッセージ" placeholder="全員にメッセージ" maxlength="500" autocomplete="off" required><button class="primary" aria-label="送信">${icon('send')}</button></form>
  </div>
+ <div id="atmospherePanel" hidden></div>
  </aside>
  </div>
  <div class="dock">
- <button disabled title="音声通信は未接続です" aria-label="音声通信は未接続です">${icon('mute')}<span>音声<span class="deviceStatus">未接続</span></span></button>
- <button id="camera" disabled title="カメラ共有は未接続です" aria-label="カメラ共有は未接続です">${icon('cameraOff')}<span>カメラ<span class="deviceStatus">未接続</span></span></button>
+ <button id="mic" disabled></button>
+ <button id="camera" disabled></button>
+ <button id="screen" disabled></button>
+ <button id="listen" hidden>音声を再生</button>
  <button data-panel="roster">${icon('users')}<span>参加者 <b id="total"></b></span></button>
  <button data-panel="chat">${icon('chat')}チャット</button>
+ <button data-panel="atmosphere">${icon('wave')}<span>空気感 <b id="moodShort">待機</b></span></button>
  <button id="hand">${icon('hand')}挙手</button>
  <button id="react">${icon('smile')}<span>リアクション</span></button>
  <div id="picker" hidden>${reactions.map((x) => `<button>${x}</button>`).join('')}</div>
@@ -218,12 +232,20 @@ function openMeeting(r) {
     field.focus()
   }
   togglePanel(panel)
+  media = startMedia(r.id, id, () => api('/' + r.id + '/session', {id, action:'media'}), icon, notify)
+  window.dispatchEvent(
+    new CustomEvent('emeet:enter', {
+      detail: { room: r, peerId: id, name },
+    }),
+  )
 }
 function togglePanel(next) {
   panel = next
   $('aside').hidden = !panel
   $('#chat').hidden = panel !== 'chat'
   $('#roster').hidden = panel !== 'roster'
+  const atmo = $('#atmospherePanel')
+  if (atmo) atmo.hidden = panel !== 'atmosphere'
   document
     .querySelectorAll('[data-panel]')
     .forEach((el) =>
@@ -254,7 +276,7 @@ function drawMuse() {
   $('#museLabel').textContent = info.label
   $('#museToggle').setAttribute(
     'aria-label',
-    `Museの表情を変更（現在：${info.label}）`,
+    `neoの表情を変更（現在：${info.label}）`,
   )
   document.querySelectorAll('#museMenu button[data-mood]').forEach((el) => {
     el.setAttribute('aria-pressed', el.dataset.mood === info.key)
@@ -318,13 +340,14 @@ function drawPeople() {
     members
       .map(
         (m) =>
-          `<div class="member"><span class="mini tone${parseInt(m.id.slice(0, 4), 16) % 4}">${mascot(m)}</span><strong>${label(m)}</strong>${m.raised ? '✋' : ''}${escapeText(m.reaction)}${icon('mute')}${icon('cameraOff')}</div>`,
+          `<div class="member" data-peer="${m.id}"><span class="mini tone${parseInt(m.id.slice(0, 4), 16) % 4}">${mascot(m)}</span><strong>${label(m)}</strong>${m.raised ? '✋' : ''}${escapeText(m.reaction)}${icon('mute')}${icon('cameraOff')}</div>`,
       )
       .join('') +
     `<button class="copy">${icon('link')}招待リンクをコピー</button>` +
     (localStorage.getItem(ownerKey(activeRoom))
       ? '<button id="deleteMeeting" class="danger">会議を削除</button>'
       : '')
+  media?.sync(members)
 }
 function drawChat() {
   const log = $('#messages')
@@ -353,8 +376,14 @@ async function updateSession(action = {}) {
     state = next
     started = next.started
     updateClock()
-    if (JSON.stringify(previous?.members) !== JSON.stringify(next.members))
+    if (JSON.stringify(previous?.members) !== JSON.stringify(next.members)) {
       drawPeople()
+      window.dispatchEvent(
+        new CustomEvent('emeet:roster', {
+          detail: { roomId: activeRoom, peerId: id, members: next.members },
+        }),
+      )
+    }
     if (JSON.stringify(previous?.messages) !== JSON.stringify(next.messages))
       drawChat()
     return true
@@ -386,6 +415,7 @@ document.addEventListener('click', (e) => {
   }
   if (b.closest('#museMenu') && b.dataset.mood && moodMap[b.dataset.mood]) {
     myMood = b.dataset.mood
+    manualMoodUntil = performance.now() + 8000
     drawMuse()
     museMenu.hidden = true
     museToggle?.setAttribute('aria-expanded', 'false')
@@ -412,10 +442,20 @@ document.addEventListener('click', (e) => {
   }
 })
 function leave() {
+  if (current || activeRoom) {
+    window.dispatchEvent(
+      new CustomEvent('emeet:leave', {
+        detail: { roomId: current || activeRoom },
+      }),
+    )
+  }
+  media?.close()
+  media = null
   if (current)
     api('/' + current + '/leave', { id }, 'POST', true).catch(() => {})
   activeRoom = ''
   myMood = 'normal'
+  manualMoodUntil = 0
   document.body.classList.remove('meeting')
   $('#inside').innerHTML = ''
   $('#inside').hidden = true
@@ -658,4 +698,30 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 profile()
+window.emotionalMeetBridge = {
+  icon,
+  notify,
+  getSession() {
+    return {
+      roomId: activeRoom,
+      peerId: id,
+      name,
+      myMood,
+      members: state?.members ?? [],
+    }
+  },
+  setAutoMood(nextMood) {
+    if (
+      !activeRoom ||
+      !moodMap[nextMood] ||
+      myMood === nextMood ||
+      performance.now() < manualMoodUntil
+    )
+      return false
+    myMood = nextMood
+    drawMuse()
+    void updateSession({ action: 'mood', text: myMood })
+    return true
+  },
+}
 setInterval(() => refresh(), 3000)

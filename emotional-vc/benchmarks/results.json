@@ -1,0 +1,1696 @@
+{
+  "environment": {
+    "node": "v24.22.2",
+    "v8": "13.6.233.17-node.63",
+    "os": "darwin 27.2.0 arm64",
+    "cpu": "Apple M3"
+  },
+  "wasm": {
+    "path": "target/wasm32-unknown-unknown/release/atmosphere_core.wasm",
+    "model": "audeering/wav2small",
+    "weightsSha256": "adde5f08581f01f15b3edf8b8a15bafe7577f21dfce5ad9ba818513fb9ce6733",
+    "rawBytes": 218989,
+    "gzipBytes": 106263,
+    "sha256": "b145da1e8349182948805b9e0f1a2a0639e93908f1348f68c466cc5443c14ab7"
+  },
+  "warmupSeconds": 5,
+  "measuredSeconds": 100,
+  "calibration": {
+    "checkpoints": [
+      {
+        "ms": 2500,
+        "peers": [
+          {
+            "peerId": "low",
+            "status": "calibrating",
+            "progress": 0.3125,
+            "voicedDurationMs": 2500,
+            "baselinePitchHz": 110.00395202636719,
+            "valence": -0.0000018125219867215492,
+            "arousal": -0.0000017357201613776851,
+            "dominance": -5.529727786779404e-7
+          },
+          {
+            "peerId": "high",
+            "status": "calibrating",
+            "progress": 0.3125,
+            "voicedDurationMs": 2500,
+            "baselinePitchHz": 230.04132080078125,
+            "valence": 0.0000022349315713654505,
+            "arousal": 0.0000019507651813910343,
+            "dominance": 2.611260470075649e-7
+          }
+        ]
+      },
+      {
+        "ms": 8000,
+        "peers": [
+          {
+            "peerId": "low",
+            "status": "calibrated",
+            "progress": 1,
+            "voicedDurationMs": 8000,
+            "baselinePitchHz": 110.00179290771484,
+            "valence": -0.000011126200661237817,
+            "arousal": 0.000025166405976051465,
+            "dominance": 0.00001827875712478999
+          },
+          {
+            "peerId": "high",
+            "status": "calibrated",
+            "progress": 1,
+            "voicedDurationMs": 8000,
+            "baselinePitchHz": 230.04151916503906,
+            "valence": 0.000004834599167224951,
+            "arousal": 0.00002668963497853838,
+            "dominance": 0.000019338396668899804
+          }
+        ]
+      },
+      {
+        "ms": 10000,
+        "peers": [
+          {
+            "peerId": "low",
+            "status": "calibrated",
+            "progress": 1,
+            "voicedDurationMs": 10000,
+            "baselinePitchHz": 110.00179290771484,
+            "valence": -0.000013046794265392236,
+            "arousal": 0.00001629193502594717,
+            "dominance": 0.000013113021850585938
+          },
+          {
+            "peerId": "high",
+            "status": "calibrated",
+            "progress": 1,
+            "voicedDurationMs": 10000,
+            "baselinePitchHz": 230.04151916503906,
+            "valence": -0.00012493795657064766,
+            "arousal": -0.000055200522183440626,
+            "dominance": -0.000023378266632789746
+          }
+        ]
+      }
+    ],
+    "neutralMaxAbs": 0.00012493795657064766,
+    "pitchMaxErrorHz": 0.0415191650390625
+  },
+  "spikeRejection": {
+    "tension": {
+      "baseline": 0.0002224100026069209,
+      "maxAbsChange": 0.016306457182508893,
+      "peakInstantLogChange": 0.29861286003142595,
+      "peakRawChange": 0.10999720332623703,
+      "peakLinearChange": 0.005517114855455474,
+      "maxVsControl": 0.016302478572470136,
+      "maxVsControlThrough2s": 0.016369147575460374
+    },
+    "miasma": {
+      "baseline": 0.00011123006697744131,
+      "maxAbsChange": 0.01422880741301924,
+      "peakInstantLogChange": 0.2737730682565598,
+      "peakRawChange": 0.09764584243630621,
+      "peakLinearChange": 0.004676380731754963,
+      "maxVsControl": 0.014226817511371337,
+      "maxVsControlThrough2s": 0.014289539729361422
+    }
+  },
+  "abilene": {
+    "trace": [
+      {
+        "phase": "proposal",
+        "ms": 200,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.013215947896242142,
+        "miasma": 0.007406800985336304,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 400,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.029416082426905632,
+        "miasma": 0.016707830131053925,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 600,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.052385613322257996,
+        "miasma": 0.030606497079133987,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 800,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.0746084451675415,
+        "miasma": 0.04419325292110443,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 1000,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.1004653200507164,
+        "miasma": 0.060546934604644775,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 1200,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.12818779051303864,
+        "miasma": 0.07899583876132965,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 1400,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.1561116874217987,
+        "miasma": 0.09780202060937881,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 1600,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.18428292870521545,
+        "miasma": 0.1169830933213234,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 1800,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.210060715675354,
+        "miasma": 0.13457781076431274,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "proposal",
+        "ms": 2000,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.23622001707553864,
+        "miasma": 0.15264202654361725,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 2200,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.23038771748542786,
+        "miasma": 0.14956237375736237,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 2400,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.22469942271709442,
+        "miasma": 0.1465429961681366,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 2600,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.2191515564918518,
+        "miasma": 0.1435830295085907,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 2800,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.21374069154262543,
+        "miasma": 0.1406816691160202,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 3000,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.2084634006023407,
+        "miasma": 0.13783805072307587,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 3200,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.20331640541553497,
+        "miasma": 0.13505135476589203,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 3400,
+        "awkwardSilence": 0.028409693390130997,
+        "forcedHarmony": 0,
+        "tension": 0.19829651713371277,
+        "miasma": 0.13476797938346863,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 3600,
+        "awkwardSilence": 0.06440970301628113,
+        "forcedHarmony": 0,
+        "tension": 0.193400576710701,
+        "miasma": 0.14224660396575928,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 3800,
+        "awkwardSilence": 0.10040971636772156,
+        "forcedHarmony": 0,
+        "tension": 0.1886254847049713,
+        "miasma": 0.15649327635765076,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "flat reply",
+        "ms": 4000,
+        "awkwardSilence": 0.09793058782815933,
+        "forcedHarmony": 0,
+        "tension": 0.1839800924062729,
+        "miasma": 0.1550089418888092,
+        "responderValence": 0,
+        "responderFlatness": 0.9927452802658081
+      },
+      {
+        "phase": "flat reply",
+        "ms": 4200,
+        "awkwardSilence": 0.09551268070936203,
+        "forcedHarmony": 0,
+        "tension": 0.17943763732910156,
+        "miasma": 0.15341955423355103,
+        "responderValence": 0,
+        "responderFlatness": 0.9921568632125854
+      },
+      {
+        "phase": "flat reply",
+        "ms": 4400,
+        "awkwardSilence": 0.09315446019172668,
+        "forcedHarmony": 0,
+        "tension": 0.17659823596477509,
+        "miasma": 0.15220977365970612,
+        "responderValence": -0.2866794466972351,
+        "responderFlatness": 0.9923765659332275
+      },
+      {
+        "phase": "flat reply",
+        "ms": 4600,
+        "awkwardSilence": 0.0908544659614563,
+        "forcedHarmony": 0.03600000962615013,
+        "tension": 0.1793718785047531,
+        "miasma": 0.17467394471168518,
+        "responderValence": -0.28620201349258423,
+        "responderFlatness": 0.9927306175231934
+      },
+      {
+        "phase": "flat reply",
+        "ms": 4800,
+        "awkwardSilence": 0.08861126005649567,
+        "forcedHarmony": 0.07200001925230026,
+        "tension": 0.18777573108673096,
+        "miasma": 0.19708967208862305,
+        "responderValence": -0.2857254147529602,
+        "responderFlatness": 0.9930394291877747
+      },
+      {
+        "phase": "flat reply",
+        "ms": 5000,
+        "awkwardSilence": 0.08642343431711197,
+        "forcedHarmony": 0.10800003260374069,
+        "tension": 0.19953861832618713,
+        "miasma": 0.21902339160442352,
+        "responderValence": -0.28524959087371826,
+        "responderFlatness": 0.9932661652565002
+      },
+      {
+        "phase": "flat reply",
+        "ms": 5200,
+        "awkwardSilence": 0.08428964763879776,
+        "forcedHarmony": 0.14400003850460052,
+        "tension": 0.2132451981306076,
+        "miasma": 0.23536619544029236,
+        "responderValence": -0.2847745716571808,
+        "responderFlatness": 0.9934194684028625
+      },
+      {
+        "phase": "flat reply",
+        "ms": 5400,
+        "awkwardSilence": 0.08220851421356201,
+        "forcedHarmony": 0.1757258027791977,
+        "tension": 0.22219911217689514,
+        "miasma": 0.24178169667720795,
+        "responderValence": -0.2843003273010254,
+        "responderFlatness": 0.9935181736946106
+      },
+      {
+        "phase": "flat reply",
+        "ms": 5600,
+        "awkwardSilence": 0.08017878234386444,
+        "forcedHarmony": 0.21172581613063812,
+        "tension": 0.2248295396566391,
+        "miasma": 0.25731027126312256,
+        "responderValence": -0.28382688760757446,
+        "responderFlatness": 0.99358069896698
+      },
+      {
+        "phase": "flat reply",
+        "ms": 5800,
+        "awkwardSilence": 0.07819915562868118,
+        "forcedHarmony": 0.24772582948207855,
+        "tension": 0.2266790121793747,
+        "miasma": 0.271493524312973,
+        "responderValence": -0.283354252576828,
+        "responderFlatness": 0.9936197400093079
+      },
+      {
+        "phase": "flat reply",
+        "ms": 6000,
+        "awkwardSilence": 0.07626840472221375,
+        "forcedHarmony": 0.2837258279323578,
+        "tension": 0.2279139906167984,
+        "miasma": 0.2844744920730591,
+        "responderValence": -0.2828823924064636,
+        "responderFlatness": 0.993643045425415
+      },
+      {
+        "phase": "flat reply",
+        "ms": 6200,
+        "awkwardSilence": 0.07438533753156662,
+        "forcedHarmony": 0.31887853145599365,
+        "tension": 0.2286679595708847,
+        "miasma": 0.29079291224479675,
+        "responderValence": -0.2824113070964813,
+        "responderFlatness": 0.9936575293540955
+      },
+      {
+        "phase": "flat reply",
+        "ms": 6400,
+        "awkwardSilence": 0.0725487619638443,
+        "forcedHarmony": 0.33839818835258484,
+        "tension": 0.22904753684997559,
+        "miasma": 0.29040852189064026,
+        "responderValence": -0.2819410264492035,
+        "responderFlatness": 0.9936666488647461
+      },
+      {
+        "phase": "flat reply",
+        "ms": 6600,
+        "awkwardSilence": 0.07075753062963486,
+        "forcedHarmony": 0.37439820170402527,
+        "tension": 0.2291387915611267,
+        "miasma": 0.3017469644546509,
+        "responderValence": -0.28147149085998535,
+        "responderFlatness": 0.9936724305152893
+      },
+      {
+        "phase": "flat reply",
+        "ms": 6800,
+        "awkwardSilence": 0.06901052594184875,
+        "forcedHarmony": 0.4103982150554657,
+        "tension": 0.2290964275598526,
+        "miasma": 0.31218400597572327,
+        "responderValence": -0.28100278973579407,
+        "responderFlatness": 0.9936762452125549
+      },
+      {
+        "phase": "flat reply",
+        "ms": 7000,
+        "awkwardSilence": 0.06730665266513824,
+        "forcedHarmony": 0.44639822840690613,
+        "tension": 0.22899730503559113,
+        "miasma": 0.3217998147010803,
+        "responderValence": -0.2805348038673401,
+        "responderFlatness": 0.993678629398346
+      },
+      {
+        "phase": "flat reply",
+        "ms": 7200,
+        "awkwardSilence": 0.06564483791589737,
+        "forcedHarmony": 0.47460314631462097,
+        "tension": 0.2288520187139511,
+        "miasma": 0.3251259922981262,
+        "responderValence": -0.28006765246391296,
+        "responderFlatness": 0.9936801195144653
+      },
+      {
+        "phase": "flat reply",
+        "ms": 7400,
+        "awkwardSilence": 0.06402405351400375,
+        "forcedHarmony": 0.48219040036201477,
+        "tension": 0.22866907715797424,
+        "miasma": 0.32372498512268066,
+        "responderValence": -0.27960124611854553,
+        "responderFlatness": 0.993681013584137
+      },
+      {
+        "phase": "flat reply",
+        "ms": 7600,
+        "awkwardSilence": 0.06244328245520592,
+        "forcedHarmony": 0.5181903839111328,
+        "tension": 0.22845524549484253,
+        "miasma": 0.3324410617351532,
+        "responderValence": -0.27913564443588257,
+        "responderFlatness": 0.9936815500259399
+      },
+      {
+        "phase": "flat reply",
+        "ms": 7800,
+        "awkwardSilence": 0.06090154871344566,
+        "forcedHarmony": 0.5527386665344238,
+        "tension": 0.2282157987356186,
+        "miasma": 0.3404923975467682,
+        "responderValence": -0.2786707878112793,
+        "responderFlatness": 0.9936818480491638
+      },
+      {
+        "phase": "strain",
+        "ms": 8000,
+        "awkwardSilence": 0.05939788743853569,
+        "forcedHarmony": 0.5846307277679443,
+        "tension": 0.2525883913040161,
+        "miasma": 0.3577716648578644,
+        "responderValence": -0.2782067358493805,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 8200,
+        "awkwardSilence": 0.05793134868144989,
+        "forcedHarmony": 0.6025985479354858,
+        "tension": 0.2796785533428192,
+        "miasma": 0.3722340166568756,
+        "responderValence": -0.2777434289455414,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 8400,
+        "awkwardSilence": 0.05650101602077484,
+        "forcedHarmony": 0.6027329564094543,
+        "tension": 0.30938002467155457,
+        "miasma": 0.38433822989463806,
+        "responderValence": 0.8026155233383179,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 8600,
+        "awkwardSilence": 0.05510600283741951,
+        "forcedHarmony": 0.5970118045806885,
+        "tension": 0.338589072227478,
+        "miasma": 0.3947294354438782,
+        "responderValence": 0.8012789487838745,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 8800,
+        "awkwardSilence": 0.05374542996287346,
+        "forcedHarmony": 0.5877264142036438,
+        "tension": 0.3677814304828644,
+        "miasma": 0.40494003891944885,
+        "responderValence": 0.7999445199966431,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 9000,
+        "awkwardSilence": 0.05241845175623894,
+        "forcedHarmony": 0.5762384533882141,
+        "tension": 0.3949899971485138,
+        "miasma": 0.41404369473457336,
+        "responderValence": 0.7986124753952026,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 9200,
+        "awkwardSilence": 0.05112423747777939,
+        "forcedHarmony": 0.5636007785797119,
+        "tension": 0.4218465983867645,
+        "miasma": 0.4236079752445221,
+        "responderValence": 0.7972824573516846,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 9400,
+        "awkwardSilence": 0.04986197501420975,
+        "forcedHarmony": 0.5504942536354065,
+        "tension": 0.4481550455093384,
+        "miasma": 0.4450208246707916,
+        "responderValence": 0.2661237418651581,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 9600,
+        "awkwardSilence": 0.048630885779857635,
+        "forcedHarmony": 0.5373063087463379,
+        "tension": 0.4698682129383087,
+        "miasma": 0.4632602632045746,
+        "responderValence": 0.26568058133125305,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 9800,
+        "awkwardSilence": 0.047430187463760376,
+        "forcedHarmony": 0.5242398381233215,
+        "tension": 0.4893495440483093,
+        "miasma": 0.47992992401123047,
+        "responderValence": 0.2652381658554077,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 10000,
+        "awkwardSilence": 0.04625912383198738,
+        "forcedHarmony": 0.5113945007324219,
+        "tension": 0.5086807012557983,
+        "miasma": 0.4961879849433899,
+        "responderValence": 0.2647964358329773,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 10200,
+        "awkwardSilence": 0.045116979628801346,
+        "forcedHarmony": 0.4988164007663727,
+        "tension": 0.5171939134597778,
+        "miasma": 0.49456095695495605,
+        "responderValence": 0.26435548067092896,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 10400,
+        "awkwardSilence": 0.04400303587317467,
+        "forcedHarmony": 0.4865242540836334,
+        "tension": 0.5260028839111328,
+        "miasma": 0.49322789907455444,
+        "responderValence": 0.13091285526752472,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 10600,
+        "awkwardSilence": 0.04291659593582153,
+        "forcedHarmony": 0.4745234251022339,
+        "tension": 0.5328068733215332,
+        "miasma": 0.4916267991065979,
+        "responderValence": 0.13069483637809753,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 10800,
+        "awkwardSilence": 0.041856978088617325,
+        "forcedHarmony": 0.4628131091594696,
+        "tension": 0.5405347943305969,
+        "miasma": 0.4904223382472992,
+        "responderValence": 0.1304771900177002,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 11000,
+        "awkwardSilence": 0.040823522955179214,
+        "forcedHarmony": 0.45138898491859436,
+        "tension": 0.5464828610420227,
+        "miasma": 0.4889661967754364,
+        "responderValence": 0.13025988638401031,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 11200,
+        "awkwardSilence": 0.03981558233499527,
+        "forcedHarmony": 0.44024550914764404,
+        "tension": 0.552631676197052,
+        "miasma": 0.4877234697341919,
+        "responderValence": 0.13004297018051147,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 11400,
+        "awkwardSilence": 0.03883253410458565,
+        "forcedHarmony": 0.4293765127658844,
+        "tension": 0.5661804676055908,
+        "miasma": 0.5033856630325317,
+        "responderValence": 0.2109566330909729,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 11600,
+        "awkwardSilence": 0.037873752415180206,
+        "forcedHarmony": 0.41877543926239014,
+        "tension": 0.5794848203659058,
+        "miasma": 0.5183210968971252,
+        "responderValence": 0.21060532331466675,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 11800,
+        "awkwardSilence": 0.03693864494562149,
+        "forcedHarmony": 0.40843600034713745,
+        "tension": 0.5912186503410339,
+        "miasma": 0.5318383574485779,
+        "responderValence": 0.21025459468364716,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 12000,
+        "awkwardSilence": 0.03602662310004234,
+        "forcedHarmony": 0.3983517289161682,
+        "tension": 0.6021119356155396,
+        "miasma": 0.5443780422210693,
+        "responderValence": 0.20990443229675293,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 12200,
+        "awkwardSilence": 0.0351371206343174,
+        "forcedHarmony": 0.38851645588874817,
+        "tension": 0.6038795113563538,
+        "miasma": 0.541716456413269,
+        "responderValence": 0.20955489575862885,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 12400,
+        "awkwardSilence": 0.034269582480192184,
+        "forcedHarmony": 0.3789239823818207,
+        "tension": 0.607149064540863,
+        "miasma": 0.5395642518997192,
+        "responderValence": -0.1593947410583496,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 12600,
+        "awkwardSilence": 0.03342346101999283,
+        "forcedHarmony": 0.3695683479309082,
+        "tension": 0.6110405325889587,
+        "miasma": 0.5377263426780701,
+        "responderValence": -0.1591292917728424,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 12800,
+        "awkwardSilence": 0.032598234713077545,
+        "forcedHarmony": 0.360443651676178,
+        "tension": 0.614296555519104,
+        "miasma": 0.5358493328094482,
+        "responderValence": -0.15886428952217102,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 13000,
+        "awkwardSilence": 0.03179337829351425,
+        "forcedHarmony": 0.35154426097869873,
+        "tension": 0.6176541447639465,
+        "miasma": 0.5341213941574097,
+        "responderValence": -0.15859974920749664,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 13200,
+        "awkwardSilence": 0.031008398160338402,
+        "forcedHarmony": 0.3428645730018616,
+        "tension": 0.620684027671814,
+        "miasma": 0.5324016213417053,
+        "responderValence": -0.1583356261253357,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 13400,
+        "awkwardSilence": 0.0302427988499403,
+        "forcedHarmony": 0.33439919352531433,
+        "tension": 0.6306059956550598,
+        "miasma": 0.5457152128219604,
+        "responderValence": 0.1068618893623352,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 13600,
+        "awkwardSilence": 0.029496099799871445,
+        "forcedHarmony": 0.3261428773403168,
+        "tension": 0.6380919218063354,
+        "miasma": 0.5571026802062988,
+        "responderValence": 0.10668393224477768,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 13800,
+        "awkwardSilence": 0.028767837211489677,
+        "forcedHarmony": 0.3180903494358063,
+        "tension": 0.6456550359725952,
+        "miasma": 0.5679855346679688,
+        "responderValence": 0.10650628060102463,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 14000,
+        "awkwardSilence": 0.028057558462023735,
+        "forcedHarmony": 0.31023669242858887,
+        "tension": 0.6521428823471069,
+        "miasma": 0.5777772665023804,
+        "responderValence": 0.10632892698049545,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 14200,
+        "awkwardSilence": 0.027364816516637802,
+        "forcedHarmony": 0.3025769591331482,
+        "tension": 0.6517996788024902,
+        "miasma": 0.5745456218719482,
+        "responderValence": 0.10615183413028717,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 14400,
+        "awkwardSilence": 0.026689177379012108,
+        "forcedHarmony": 0.29510632157325745,
+        "tension": 0.6515361070632935,
+        "miasma": 0.5713102221488953,
+        "responderValence": 0.40318283438682556,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 14600,
+        "awkwardSilence": 0.026030220091342926,
+        "forcedHarmony": 0.28782016038894653,
+        "tension": 0.6524746417999268,
+        "miasma": 0.5686857104301453,
+        "responderValence": 0.40251144766807556,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 14800,
+        "awkwardSilence": 0.025387531146407127,
+        "forcedHarmony": 0.28071385622024536,
+        "tension": 0.6527606248855591,
+        "miasma": 0.5658791661262512,
+        "responderValence": 0.4018411636352539,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 15000,
+        "awkwardSilence": 0.024760711938142776,
+        "forcedHarmony": 0.27378299832344055,
+        "tension": 0.6537284255027771,
+        "miasma": 0.5634542107582092,
+        "responderValence": 0.401172012090683,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 15200,
+        "awkwardSilence": 0.024149367585778236,
+        "forcedHarmony": 0.2670232355594635,
+        "tension": 0.6536619663238525,
+        "miasma": 0.5606796741485596,
+        "responderValence": 0.400503933429718,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 15400,
+        "awkwardSilence": 0.023553119972348213,
+        "forcedHarmony": 0.26043039560317993,
+        "tension": 0.6608195304870605,
+        "miasma": 0.5717933773994446,
+        "responderValence": 0.2919277250766754,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 15600,
+        "awkwardSilence": 0.022971589118242264,
+        "forcedHarmony": 0.25400036573410034,
+        "tension": 0.6656565070152283,
+        "miasma": 0.5811364054679871,
+        "responderValence": 0.2914416193962097,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "strain",
+        "ms": 15800,
+        "awkwardSilence": 0.022404419258236885,
+        "forcedHarmony": 0.2477291226387024,
+        "tension": 0.6713343858718872,
+        "miasma": 0.5904242396354675,
+        "responderValence": 0.2909562289714813,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "recovery",
+        "ms": 16000,
+        "awkwardSilence": 0.021851254627108574,
+        "forcedHarmony": 0.24161268770694733,
+        "tension": 0.6719675064086914,
+        "miasma": 0.5976921916007996,
+        "responderValence": 0.2904717028141022,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "recovery",
+        "ms": 16200,
+        "awkwardSilence": 0.021311743184924126,
+        "forcedHarmony": 0.23564724624156952,
+        "tension": 0.6681996583938599,
+        "miasma": 0.5926027894020081,
+        "responderValence": 0.2899879813194275,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "recovery",
+        "ms": 16400,
+        "awkwardSilence": 0.020785553380846977,
+        "forcedHarmony": 0.2298290729522705,
+        "tension": 0.6645124554634094,
+        "miasma": 0.5876796841621399,
+        "responderValence": 0.7580575346946716,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "recovery",
+        "ms": 16600,
+        "awkwardSilence": 0.020272357389330864,
+        "forcedHarmony": 0.22415456175804138,
+        "tension": 0.6609036922454834,
+        "miasma": 0.5829507112503052,
+        "responderValence": 0.7567951083183289,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "recovery",
+        "ms": 16800,
+        "awkwardSilence": 0.01977182924747467,
+        "forcedHarmony": 0.2186201810836792,
+        "tension": 0.6573717594146729,
+        "miasma": 0.5783275961875916,
+        "responderValence": 0.7555348873138428,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "recovery",
+        "ms": 17000,
+        "awkwardSilence": 0.019283663481473923,
+        "forcedHarmony": 0.2132224142551422,
+        "tension": 0.6539145708084106,
+        "miasma": 0.5737780332565308,
+        "responderValence": 0.754276692867279,
+        "responderFlatness": 0.19993740320205688
+      },
+      {
+        "phase": "recovery",
+        "ms": 17200,
+        "awkwardSilence": 0.0188075453042984,
+        "forcedHarmony": 0.2079579383134842,
+        "tension": 0.6479036211967468,
+        "miasma": 0.5678603053092957,
+        "responderValence": 0.7530206441879272,
+        "responderFlatness": 0.37038958072662354
+      },
+      {
+        "phase": "recovery",
+        "ms": 17400,
+        "awkwardSilence": 0.018343184143304825,
+        "forcedHarmony": 0.2028234452009201,
+        "tension": 0.6375302076339722,
+        "miasma": 0.5594923496246338,
+        "responderValence": -0.009203785099089146,
+        "responderFlatness": 0.5064524412155151
+      },
+      {
+        "phase": "recovery",
+        "ms": 17600,
+        "awkwardSilence": 0.017890291288495064,
+        "forcedHarmony": 0.19781571626663208,
+        "tension": 0.6230260729789734,
+        "miasma": 0.5488194823265076,
+        "responderValence": -0.009188552387058735,
+        "responderFlatness": 0.6140013337135315
+      },
+      {
+        "phase": "recovery",
+        "ms": 17800,
+        "awkwardSilence": 0.017448579892516136,
+        "forcedHarmony": 0.1929316222667694,
+        "tension": 0.6086679100990295,
+        "miasma": 0.5382418632507324,
+        "responderValence": -0.009173320606350899,
+        "responderFlatness": 0.6985288858413696
+      },
+      {
+        "phase": "recovery",
+        "ms": 18000,
+        "awkwardSilence": 0.017017774283885956,
+        "forcedHarmony": 0.18816812336444855,
+        "tension": 0.594493567943573,
+        "miasma": 0.5277761816978455,
+        "responderValence": -0.009158087894320488,
+        "responderFlatness": 0.7647404670715332
+      },
+      {
+        "phase": "recovery",
+        "ms": 18200,
+        "awkwardSilence": 0.016597602516412735,
+        "forcedHarmony": 0.18352223932743073,
+        "tension": 0.5805325508117676,
+        "miasma": 0.5174358487129211,
+        "responderValence": -0.009142855182290077,
+        "responderFlatness": 0.8165009617805481
+      },
+      {
+        "phase": "recovery",
+        "ms": 18400,
+        "awkwardSilence": 0.01618780381977558,
+        "forcedHarmony": 0.17899106442928314,
+        "tension": 0.5668071508407593,
+        "miasma": 0.5072312951087952,
+        "responderValence": -0.009218520484864712,
+        "responderFlatness": 0.8569156527519226
+      },
+      {
+        "phase": "recovery",
+        "ms": 18600,
+        "awkwardSilence": 0.01578812301158905,
+        "forcedHarmony": 0.17457175254821777,
+        "tension": 0.5533337593078613,
+        "miasma": 0.4971703886985779,
+        "responderValence": -0.009203288704156876,
+        "responderFlatness": 0.8884484767913818
+      },
+      {
+        "phase": "recovery",
+        "ms": 18800,
+        "awkwardSilence": 0.015398313291370869,
+        "forcedHarmony": 0.17026156187057495,
+        "tension": 0.540123701095581,
+        "miasma": 0.4872591197490692,
+        "responderValence": -0.009188055992126465,
+        "responderFlatness": 0.9130401015281677
+      },
+      {
+        "phase": "recovery",
+        "ms": 19000,
+        "awkwardSilence": 0.015018128789961338,
+        "forcedHarmony": 0.1660577803850174,
+        "tension": 0.5271847248077393,
+        "miasma": 0.47750192880630493,
+        "responderValence": -0.009172823280096054,
+        "responderFlatness": 0.9322130680084229
+      },
+      {
+        "phase": "recovery",
+        "ms": 19200,
+        "awkwardSilence": 0.014647330157458782,
+        "forcedHarmony": 0.16195781528949738,
+        "tension": 0.5145213603973389,
+        "miasma": 0.46790197491645813,
+        "responderValence": -0.009157591499388218,
+        "responderFlatness": 0.9471583366394043
+      },
+      {
+        "phase": "recovery",
+        "ms": 19400,
+        "awkwardSilence": 0.014285685494542122,
+        "forcedHarmony": 0.15795907378196716,
+        "tension": 0.5021359324455261,
+        "miasma": 0.4584614634513855,
+        "responderValence": -0.009155935607850552,
+        "responderFlatness": 0.9588062763214111
+      },
+      {
+        "phase": "recovery",
+        "ms": 19600,
+        "awkwardSilence": 0.0139329694211483,
+        "forcedHarmony": 0.1540590524673462,
+        "tension": 0.4900287687778473,
+        "miasma": 0.44918158650398254,
+        "responderValence": -0.009140703827142715,
+        "responderFlatness": 0.9678828716278076
+      },
+      {
+        "phase": "recovery",
+        "ms": 19800,
+        "awkwardSilence": 0.013588964007794857,
+        "forcedHarmony": 0.15025530755519867,
+        "tension": 0.4781985282897949,
+        "miasma": 0.440062940120697,
+        "responderValence": -0.009125471115112305,
+        "responderFlatness": 0.97495436668396
+      },
+      {
+        "phase": "recovery",
+        "ms": 20000,
+        "awkwardSilence": 0.013253451324999332,
+        "forcedHarmony": 0.14654549956321716,
+        "tension": 0.46664291620254517,
+        "miasma": 0.4311056137084961,
+        "responderValence": -0.009110238403081894,
+        "responderFlatness": 0.9804619550704956
+      },
+      {
+        "phase": "recovery",
+        "ms": 20200,
+        "awkwardSilence": 0.012926221825182438,
+        "forcedHarmony": 0.14292727410793304,
+        "tension": 0.45535874366760254,
+        "miasma": 0.42230919003486633,
+        "responderValence": -0.009095006622374058,
+        "responderFlatness": 0.9847495555877686
+      },
+      {
+        "phase": "recovery",
+        "ms": 20400,
+        "awkwardSilence": 0.012607073411345482,
+        "forcedHarmony": 0.13939839601516724,
+        "tension": 0.4443420171737671,
+        "miasma": 0.4136728346347809,
+        "responderValence": -0.008978909812867641,
+        "responderFlatness": 0.9880848526954651
+      },
+      {
+        "phase": "recovery",
+        "ms": 20600,
+        "awkwardSilence": 0.012295803986489773,
+        "forcedHarmony": 0.13595664501190186,
+        "tension": 0.43358829617500305,
+        "miasma": 0.4051955044269562,
+        "responderValence": -0.008964008651673794,
+        "responderFlatness": 0.9906761646270752
+      },
+      {
+        "phase": "recovery",
+        "ms": 20800,
+        "awkwardSilence": 0.011992218904197216,
+        "forcedHarmony": 0.132599875330925,
+        "tension": 0.4230929911136627,
+        "miasma": 0.39687594771385193,
+        "responderValence": -0.008949107490479946,
+        "responderFlatness": 0.9926853775978088
+      },
+      {
+        "phase": "recovery",
+        "ms": 21000,
+        "awkwardSilence": 0.01169613003730774,
+        "forcedHarmony": 0.1293259710073471,
+        "tension": 0.41285112500190735,
+        "miasma": 0.38871264457702637,
+        "responderValence": -0.008934206329286098,
+        "responderFlatness": 0.9942382574081421
+      },
+      {
+        "phase": "recovery",
+        "ms": 21200,
+        "awkwardSilence": 0.011407352983951569,
+        "forcedHarmony": 0.12613290548324585,
+        "tension": 0.40285754203796387,
+        "miasma": 0.3807039260864258,
+        "responderValence": -0.00891930516809225,
+        "responderFlatness": 0.9954322576522827
+      },
+      {
+        "phase": "recovery",
+        "ms": 21400,
+        "awkwardSilence": 0.011125702410936356,
+        "forcedHarmony": 0.12301868200302124,
+        "tension": 0.3931069076061249,
+        "miasma": 0.37284815311431885,
+        "responderValence": -0.008882151916623116,
+        "responderFlatness": 0.9963430166244507
+      },
+      {
+        "phase": "recovery",
+        "ms": 21600,
+        "awkwardSilence": 0.01085100881755352,
+        "forcedHarmony": 0.11998134106397629,
+        "tension": 0.3835940659046173,
+        "miasma": 0.3651433289051056,
+        "responderValence": -0.008867250755429268,
+        "responderFlatness": 0.9970293045043945
+      },
+      {
+        "phase": "recovery",
+        "ms": 21800,
+        "awkwardSilence": 0.010583097115159035,
+        "forcedHarmony": 0.11701899766921997,
+        "tension": 0.374313622713089,
+        "miasma": 0.3575875759124756,
+        "responderValence": -0.00885234959423542,
+        "responderFlatness": 0.9975376725196838
+      },
+      {
+        "phase": "recovery",
+        "ms": 22000,
+        "awkwardSilence": 0.010321800597012043,
+        "forcedHarmony": 0.11412978917360306,
+        "tension": 0.36526021361351013,
+        "miasma": 0.3501788377761841,
+        "responderValence": -0.008837547153234482,
+        "responderFlatness": 0.9979056715965271
+      },
+      {
+        "phase": "recovery",
+        "ms": 22200,
+        "awkwardSilence": 0.010066953487694263,
+        "forcedHarmony": 0.11131191998720169,
+        "tension": 0.3564286530017853,
+        "miasma": 0.3429151475429535,
+        "responderValence": -0.008822977542877197,
+        "responderFlatness": 0.9981645345687866
+      },
+      {
+        "phase": "recovery",
+        "ms": 22400,
+        "awkwardSilence": 0.00981839932501316,
+        "forcedHarmony": 0.108563631772995,
+        "tension": 0.3478136956691742,
+        "miasma": 0.3357943594455719,
+        "responderValence": -0.008694099262356758,
+        "responderFlatness": 0.9983410835266113
+      },
+      {
+        "phase": "recovery",
+        "ms": 22600,
+        "awkwardSilence": 0.009575983509421349,
+        "forcedHarmony": 0.10588318854570389,
+        "tension": 0.3394101560115814,
+        "miasma": 0.328814297914505,
+        "responderValence": -0.008679528720676899,
+        "responderFlatness": 0.9984578490257263
+      },
+      {
+        "phase": "recovery",
+        "ms": 22800,
+        "awkwardSilence": 0.009339552372694016,
+        "forcedHarmony": 0.10326892137527466,
+        "tension": 0.3312130272388458,
+        "miasma": 0.32197293639183044,
+        "responderValence": -0.008664959110319614,
+        "responderFlatness": 0.9985329508781433
+      },
+      {
+        "phase": "recovery",
+        "ms": 23000,
+        "awkwardSilence": 0.009108958765864372,
+        "forcedHarmony": 0.10071919858455658,
+        "tension": 0.32321733236312866,
+        "miasma": 0.3152680993080139,
+        "responderValence": -0.008650388568639755,
+        "responderFlatness": 0.9985800981521606
+      },
+      {
+        "phase": "recovery",
+        "ms": 23200,
+        "awkwardSilence": 0.008884057402610779,
+        "forcedHarmony": 0.09823243319988251,
+        "tension": 0.31541821360588074,
+        "miasma": 0.3086977005004883,
+        "responderValence": -0.008635984733700752,
+        "responderFlatness": 0.998609185218811
+      },
+      {
+        "phase": "recovery",
+        "ms": 23400,
+        "awkwardSilence": 0.008664709515869617,
+        "forcedHarmony": 0.09580706804990768,
+        "tension": 0.30781078338623047,
+        "miasma": 0.3022594451904297,
+        "responderValence": -0.008599162101745605,
+        "responderFlatness": 0.998626708984375
+      },
+      {
+        "phase": "recovery",
+        "ms": 23600,
+        "awkwardSilence": 0.008450777269899845,
+        "forcedHarmony": 0.09344159066677094,
+        "tension": 0.30039045214653015,
+        "miasma": 0.2959512770175934,
+        "responderValence": -0.00858492311090231,
+        "responderFlatness": 0.9986371397972107
+      },
+      {
+        "phase": "recovery",
+        "ms": 23800,
+        "awkwardSilence": 0.008242126554250717,
+        "forcedHarmony": 0.09113451093435287,
+        "tension": 0.2931526005268097,
+        "miasma": 0.28977102041244507,
+        "responderValence": -0.008570684120059013,
+        "responderFlatness": 0.9986430406570435
+      },
+      {
+        "phase": "recovery",
+        "ms": 24000,
+        "awkwardSilence": 0.008038626983761787,
+        "forcedHarmony": 0.0888843908905983,
+        "tension": 0.2860929071903229,
+        "miasma": 0.2837165296077728,
+        "responderValence": -0.008556445129215717,
+        "responderFlatness": 0.9986463189125061
+      },
+      {
+        "phase": "recovery",
+        "ms": 24200,
+        "awkwardSilence": 0.007840150967240334,
+        "forcedHarmony": 0.08668982237577438,
+        "tension": 0.27920693159103394,
+        "miasma": 0.2777857184410095,
+        "responderValence": -0.008542206138372421,
+        "responderFlatness": 0.9986478686332703
+      },
+      {
+        "phase": "recovery",
+        "ms": 24400,
+        "awkwardSilence": 0.007646576967090368,
+        "forcedHarmony": 0.0845494419336319,
+        "tension": 0.272490531206131,
+        "miasma": 0.27197644114494324,
+        "responderValence": -0.008636249229311943,
+        "responderFlatness": 0.998648464679718
+      },
+      {
+        "phase": "recovery",
+        "ms": 24600,
+        "awkwardSilence": 0.007457781583070755,
+        "forcedHarmony": 0.0824619010090828,
+        "tension": 0.26593950390815735,
+        "miasma": 0.26628661155700684,
+        "responderValence": -0.008622010238468647,
+        "responderFlatness": 0.9986484050750732
+      },
+      {
+        "phase": "recovery",
+        "ms": 24800,
+        "awkwardSilence": 0.0072736479341983795,
+        "forcedHarmony": 0.08042590320110321,
+        "tension": 0.25954970717430115,
+        "miasma": 0.2607140839099884,
+        "responderValence": -0.008607771247625351,
+        "responderFlatness": 0.998647928237915
+      },
+      {
+        "phase": "recovery",
+        "ms": 25000,
+        "awkwardSilence": 0.0070940605364739895,
+        "forcedHarmony": 0.07844018936157227,
+        "tension": 0.2533172369003296,
+        "miasma": 0.2552568018436432,
+        "responderValence": -0.00859353318810463,
+        "responderFlatness": 0.9986472725868225
+      },
+      {
+        "phase": "recovery",
+        "ms": 25200,
+        "awkwardSilence": 0.006918908096849918,
+        "forcedHarmony": 0.07650349289178848,
+        "tension": 0.2472381889820099,
+        "miasma": 0.24991261959075928,
+        "responderValence": -0.008579293265938759,
+        "responderFlatness": 0.9986464977264404
+      },
+      {
+        "phase": "recovery",
+        "ms": 25400,
+        "awkwardSilence": 0.0067480793222785,
+        "forcedHarmony": 0.07461461424827576,
+        "tension": 0.24130892753601074,
+        "miasma": 0.24467958509922028,
+        "responderValence": -0.008710755035281181,
+        "responderFlatness": 0.9986456036567688
+      },
+      {
+        "phase": "recovery",
+        "ms": 25600,
+        "awkwardSilence": 0.006581468041986227,
+        "forcedHarmony": 0.07277237623929977,
+        "tension": 0.23552580177783966,
+        "miasma": 0.23955252766609192,
+        "responderValence": -0.008696185424923897,
+        "responderFlatness": 0.9986446499824524
+      },
+      {
+        "phase": "recovery",
+        "ms": 25800,
+        "awkwardSilence": 0.006418970879167318,
+        "forcedHarmony": 0.07097561657428741,
+        "tension": 0.2298850566148758,
+        "miasma": 0.23452788591384888,
+        "responderValence": -0.008681614883244038,
+        "responderFlatness": 0.998643696308136
+      },
+      {
+        "phase": "recovery",
+        "ms": 26000,
+        "awkwardSilence": 0.006260485853999853,
+        "forcedHarmony": 0.06922321766614914,
+        "tension": 0.224383145570755,
+        "miasma": 0.22960396111011505,
+        "responderValence": -0.008667045272886753,
+        "responderFlatness": 0.9986427426338196
+      },
+      {
+        "phase": "recovery",
+        "ms": 26200,
+        "awkwardSilence": 0.006105913780629635,
+        "forcedHarmony": 0.0675140917301178,
+        "tension": 0.2190166562795639,
+        "miasma": 0.22477909922599792,
+        "responderValence": -0.008652474731206894,
+        "responderFlatness": 0.9986417293548584
+      },
+      {
+        "phase": "recovery",
+        "ms": 26400,
+        "awkwardSilence": 0.005955158267170191,
+        "forcedHarmony": 0.06584715098142624,
+        "tension": 0.2137821465730667,
+        "miasma": 0.22005164623260498,
+        "responderValence": -0.0085707176476717,
+        "responderFlatness": 0.9986407160758972
+      },
+      {
+        "phase": "recovery",
+        "ms": 26600,
+        "awkwardSilence": 0.0058081247843801975,
+        "forcedHarmony": 0.06422138214111328,
+        "tension": 0.20867635309696198,
+        "miasma": 0.2154199630022049,
+        "responderValence": -0.008556478656828403,
+        "responderFlatness": 0.998639702796936
+      },
+      {
+        "phase": "recovery",
+        "ms": 26800,
+        "awkwardSilence": 0.005664722062647343,
+        "forcedHarmony": 0.06263575702905655,
+        "tension": 0.20369617640972137,
+        "miasma": 0.21088247001171112,
+        "responderValence": -0.008542239665985107,
+        "responderFlatness": 0.9986386895179749
+      },
+      {
+        "phase": "recovery",
+        "ms": 27000,
+        "awkwardSilence": 0.005524860229343176,
+        "forcedHarmony": 0.061089273542165756,
+        "tension": 0.19883854687213898,
+        "miasma": 0.20643755793571472,
+        "responderValence": -0.008528000675141811,
+        "responderFlatness": 0.9986376762390137
+      },
+      {
+        "phase": "recovery",
+        "ms": 27200,
+        "awkwardSilence": 0.005388451274484396,
+        "forcedHarmony": 0.0595809742808342,
+        "tension": 0.19410039484500885,
+        "miasma": 0.20208364725112915,
+        "responderValence": -0.008513761684298515,
+        "responderFlatness": 0.9986366629600525
+      },
+      {
+        "phase": "recovery",
+        "ms": 27400,
+        "awkwardSilence": 0.005255409516394138,
+        "forcedHarmony": 0.058109916746616364,
+        "tension": 0.1894787847995758,
+        "miasma": 0.19781911373138428,
+        "responderValence": -0.008522470481693745,
+        "responderFlatness": 0.9986355900764465
+      },
+      {
+        "phase": "recovery",
+        "ms": 27600,
+        "awkwardSilence": 0.0051256525330245495,
+        "forcedHarmony": 0.056675177067518234,
+        "tension": 0.18497085571289062,
+        "miasma": 0.19364242255687714,
+        "responderValence": -0.008508231490850449,
+        "responderFlatness": 0.9986345767974854
+      },
+      {
+        "phase": "recovery",
+        "ms": 27800,
+        "awkwardSilence": 0.004999099764972925,
+        "forcedHarmony": 0.05527585744857788,
+        "tension": 0.18057379126548767,
+        "miasma": 0.1895519644021988,
+        "responderValence": -0.008493993431329727,
+        "responderFlatness": 0.9986335635185242
+      }
+    ],
+    "endpoints": [
+      {
+        "phase": "proposal",
+        "ms": 2000,
+        "awkwardSilence": 0,
+        "forcedHarmony": 0,
+        "tension": 0.23622001707553864,
+        "miasma": 0.15264202654361725,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "silence",
+        "ms": 3800,
+        "awkwardSilence": 0.10040971636772156,
+        "forcedHarmony": 0,
+        "tension": 0.1886254847049713,
+        "miasma": 0.15649327635765076,
+        "responderValence": 0,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "flat reply",
+        "ms": 7800,
+        "awkwardSilence": 0.06090154871344566,
+        "forcedHarmony": 0.5527386665344238,
+        "tension": 0.2282157987356186,
+        "miasma": 0.3404923975467682,
+        "responderValence": -0.2786707878112793,
+        "responderFlatness": 0.9936818480491638
+      },
+      {
+        "phase": "strain",
+        "ms": 15800,
+        "awkwardSilence": 0.022404419258236885,
+        "forcedHarmony": 0.2477291226387024,
+        "tension": 0.6713343858718872,
+        "miasma": 0.5904242396354675,
+        "responderValence": 0.2909562289714813,
+        "responderFlatness": 0
+      },
+      {
+        "phase": "recovery",
+        "ms": 27800,
+        "awkwardSilence": 0.004999099764972925,
+        "forcedHarmony": 0.05527585744857788,
+        "tension": 0.18057379126548767,
+        "miasma": 0.1895519644021988,
+        "responderValence": -0.008493993431329727,
+        "responderFlatness": 0.9986335635185242
+      }
+    ],
+    "largestMiasmaStep": 0.002512633800506592
+  },
+  "checks": {
+    "calibrated": true,
+    "spikeBelow035": true,
+    "delayedSpikeBelow035": true,
+    "silenceRises": true,
+    "harmonyRises": true,
+    "flatReply": true,
+    "negativeReply": true,
+    "miasmaRises": true,
+    "miasmaDecays": true,
+    "slewLimited": true
+  },
+  "timings": [
+    {
+      "peers": 1,
+      "frameUs": {
+        "n": 5000,
+        "p50": 0.7919999999899119,
+        "p95": 0.8750000000077307,
+        "p99": 2.165999999988344,
+        "max": 229.04199999999264
+      },
+      "inferenceMs": {
+        "n": 100,
+        "p50": 0.9498329999999555,
+        "p95": 1.8885409999999752,
+        "p99": 2.8897079999999846,
+        "max": 3.349125000000015
+      },
+      "roomTickMs": {
+        "n": 5000,
+        "p50": 0.0010000000000331966,
+        "p95": 0.0017080000000078144,
+        "p99": 0.9508329999999887,
+        "max": 3.3610419999999976
+      },
+      "ticksOver20ms": 0,
+      "elapsedMs": 116.528708,
+      "rtf": 0.00116528708,
+      "realtimeCpuEquivalentPct": 0.116528708,
+      "processCpuPct": 0.112121
+    },
+    {
+      "peers": 3,
+      "frameUs": {
+        "n": 15000,
+        "p50": 0.7919999999899119,
+        "p95": 0.9999999999763531,
+        "p99": 2.207999999995991,
+        "max": 173.79099999999426
+      },
+      "inferenceMs": {
+        "n": 300,
+        "p50": 0.9405829999999469,
+        "p95": 1.9970839999999725,
+        "p99": 2.581250000000068,
+        "max": 6.343124999999986
+      },
+      "roomTickMs": {
+        "n": 5000,
+        "p50": 0.0031249999999545253,
+        "p95": 0.9066249999999627,
+        "p99": 1.1503340000000435,
+        "max": 6.3814590000000635
+      },
+      "ticksOver20ms": 0,
+      "elapsedMs": 341.86345800000004,
+      "rtf": 0.0034186345800000005,
+      "realtimeCpuEquivalentPct": 0.34186345800000006,
+      "processCpuPct": 0.3266
+    },
+    {
+      "peers": 5,
+      "frameUs": {
+        "n": 25000,
+        "p50": 0.7920000000467553,
+        "p95": 0.9999999999763531,
+        "p99": 2.124999999978172,
+        "max": 251.54099999986101
+      },
+      "inferenceMs": {
+        "n": 500,
+        "p50": 0.9376250000000255,
+        "p95": 1.6749579999998332,
+        "p99": 2.5249999999999773,
+        "max": 4.033959000000095
+      },
+      "roomTickMs": {
+        "n": 5000,
+        "p50": 0.005084000000010747,
+        "p95": 0.9443750000000364,
+        "p99": 1.2180420000000822,
+        "max": 4.04645800000003
+      },
+      "ticksOver20ms": 0,
+      "elapsedMs": 546.4363749999999,
+      "rtf": 0.005464363749999999,
+      "realtimeCpuEquivalentPct": 0.5464363749999999,
+      "processCpuPct": 0.521661
+    },
+    {
+      "peers": 8,
+      "frameUs": {
+        "n": 40000,
+        "p50": 0.7500000001527951,
+        "p95": 0.9159999999610591,
+        "p99": 1.0830000001078588,
+        "max": 45.24999999989632
+      },
+      "inferenceMs": {
+        "n": 800,
+        "p50": 0.8835419999998066,
+        "p95": 1.0373749999998836,
+        "p99": 1.5310830000000806,
+        "max": 1.8128750000000764
+      },
+      "roomTickMs": {
+        "n": 5000,
+        "p50": 0.007708000000093307,
+        "p95": 0.9053339999998116,
+        "p99": 1.0031670000000759,
+        "max": 1.828125
+      },
+      "ticksOver20ms": 0,
+      "elapsedMs": 769.4064580000002,
+      "rtf": 0.007694064580000002,
+      "realtimeCpuEquivalentPct": 0.7694064580000002,
+      "processCpuPct": 0.770561
+    }
+  ]
+}

@@ -24,7 +24,12 @@ func openLobby(path string) (*lobby, error) {
 		db.Close()
 		return nil, err
 	}
-	return &lobby{db: db, sessions: make(map[string]*meeting), members: make(map[string]map[string]guest)}, nil
+	return &lobby{
+		db:       db,
+		sessions: make(map[string]*meeting),
+		members:  make(map[string]map[string]guest),
+		audio:    make(map[string]*audioRoom),
+	}, nil
 }
 
 func initialize(db *sql.DB, legacyPath string) error {

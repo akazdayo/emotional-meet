@@ -1,0 +1,150 @@
+:root {
+  color-scheme: dark;
+  --muted: #a0abc0;
+  --border: #293040;
+  --mint: #65e3c5;
+  --purple: #ad9aff;
+  --amber: #ffb579;
+  font: 14px system-ui, sans-serif;
+  background: #090c13;
+  color: #f2f4fc;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3 { margin: 0 }
+main, nav { width: min(1180px, 93%); margin: auto }
+header { border-bottom: 1px solid var(--border) }
+nav, .row, .actions, .privacy, .telemetry, .brand, button, label, .legend, .switch, .eyebrow {
+  display: flex; align-items: center; gap: 9px;
+}
+.row { justify-content: space-between; flex-wrap: wrap }
+nav { min-height: 66px; gap: 22px }
+.brand { font-size: 19px; letter-spacing: -.7px; margin-right: auto }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0 }
+.brand svg { width: 34px; height: 32px; stroke-width: 3.6; color: var(--purple) }
+.privacy svg, #result.pass, .active .status { color: var(--mint) }
+small, .privacy, .telemetry, footer, #result, .status, .detail, .legend { font-size: 12px; color: var(--muted) }
+.telemetry { border-left: 1px solid var(--border); padding-left: 22px }
+b, .confidence span, #count { font: 500 12px ui-monospace, monospace; color: #eef0ff }
+.telemetry b { min-width: 7ch }
+.heading { margin: 28px 0 19px }
+h1, h2, h3 { letter-spacing: -.04em; font-weight: 590 }
+h1 { font-size: clamp(29px, 3vw, 36px) }
+h3 { font-size: 18px; letter-spacing: -.025em }
+button, select { font: 540 14px system-ui; color: inherit; cursor: pointer }
+button, label {
+  border: 1px solid #343c50; border-radius: 10px; background: #1a202e;
+  padding: 0 16px; min-height: 42px; justify-content: center;
+}
+button:hover, label:hover { border-color: #919fc2; filter: brightness(1.12) }
+button:active { transform: translateY(1px) }
+button:disabled { opacity: .6; cursor: wait }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px }
+#mic { background: #b6a5ff; color: #17132d; border-color: transparent; font-weight: 650 }
+#sound span { color: var(--muted) }
+#mic[aria-pressed=true], #sound[aria-pressed=true] { background: #163732; color: var(--mint); border-color: #316259 }
+#sound[aria-pressed=true] span { color: inherit }
+#error { color: #ffacac }
+#error:empty { display: none }
+.panel { border: 1px solid var(--border); border-radius: 16px; background: #121722; min-width: 0; padding: 21px 23px }
+.stage { padding: 0; overflow: hidden }
+.scene {
+  position: relative; isolation: isolate; display: flex; align-items: center;
+  justify-content: space-between; min-height: 180px; padding: 28px;
+  background: linear-gradient(105deg,#191d31,#111829 75%);
+}
+#waves { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
+.eyebrow { color: #ccc4ff; font-size: 11px; text-transform: uppercase; letter-spacing: .15em; font-weight: 650 }
+i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px #65e3c590 }
+h2 { font-size: clamp(34px,4vw,50px); margin: 6px 0; line-height: 1.18 }
+.cue { color: #c2c9dd; line-height: 1.5; font-variant-numeric: tabular-nums }
+#countdown { white-space: nowrap }
+.confidence { text-align: right; font-size: 13px; color: #c6cfe4; text-shadow: 0 1px 5px #101320 }
+.confidence span { font-size: 16px }
+#room { margin-top: 5px }
+.controls { padding: 14px 20px; border-top: 1px solid var(--border) }
+label { background: #101520; padding-right: 9px }
+select { background: #101520; border: none; height: 36px }
+label svg, #proposal svg { color: var(--purple) }
+#spike svg, #result.warn { color: var(--amber) }
+.dashboard, #peers { display: grid; gap: 16px }
+.dashboard { grid-template-columns: 1.8fr 1fr; margin-top: 16px }
+.legend { flex-wrap: wrap; gap: 6px 17px; margin-top: 15px }
+.legend span::before { content: ""; display: inline-block; width: 18px; border-top: 2px dashed var(--purple); vertical-align: middle; margin-right: 6px }
+.legend span:nth-child(2)::before { border-top: 3px solid var(--mint) }
+.legend span:last-child::before { border-top: 3px solid var(--amber) }
+.plot { display: flex; flex-direction: column }
+#history { width: 100%; height: 160px; flex: 1 0 160px; margin: 10px 0; min-width: 0 }
+#result { line-height: 1.5 }
+#metrics, .bars { display: grid; gap: 13px; margin-top: 20px }
+.gauge { display: grid; grid-template-columns: 133px 1fr 39px; align-items: center; gap: 10px; font-size: 13px; color: #c9d0df }
+.gauge b { text-align: right }
+.track { position: relative; background: #293142; height: 6px; border-radius: 4px }
+.track span { position: absolute; height: 100%; background: var(--accent); border-radius: inherit }
+.signed::after { content: ""; position: absolute; height: 10px; top: -2px; left: 50%; border-left: 1px solid #8793a7 }
+.section { margin: 26px 0 14px }
+#count { color: var(--muted); margin-left: 4px }
+#peers { grid-template-columns: repeat(auto-fit, minmax(min(260px,100%),1fr)) }
+article.panel { padding: 18px }
+.avatar { display: inline-grid; place-items: center; height: 34px; width: 34px; border-radius: 50%; color: var(--accent); background: color-mix(in srgb,var(--accent) 15%,transparent); font-weight: 650 }
+article strong { margin-right: auto; font-size: 16px }
+article.active { border-color: color-mix(in srgb,var(--accent) 55%,var(--border)) }
+.detail { margin-top: 14px; line-height: 1.6 }
+.bars .gauge { grid-template-columns: 95px 1fr 37px }
+.emotions { border-top: 1px solid var(--border); margin-top: 15px; padding-top: 15px }
+.emotions strong { font-size: 13px; font-weight: 600 }
+.emotions .gauge { grid-template-columns: 80px 1fr 42px }
+.emotions b { color: var(--accent); font-size: 13px }
+.emotions .signed::after { border-color: #d5dced }
+.switch { gap: 3px; padding: 3px; border-radius: 10px; background: #171c28 }
+.switch button { background: transparent; border: none; font-size: 13px; color: var(--muted); min-height: 34px; border-radius: 7px }
+.switch [aria-pressed=true] { color: white; background: #323a50 }
+emotional-atmosphere { display: block; min-width: 0 }
+.snippet { margin-top: 20px }
+.snippet summary {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  font-size: 16px; font-weight: 600; letter-spacing: -.02em; list-style: none;
+}
+.snippet summary::-webkit-details-marker { display: none }
+.snippet summary:focus-visible, .snippet pre:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px }
+.snippet summary svg { color: var(--purple); width: 21px; height: 21px }
+.snippet summary::after {
+  content: ""; width: 8px; height: 8px; margin: 0 5px 4px auto;
+  border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.snippet[open] summary::after { transform: rotate(225deg); margin-bottom: -4px }
+.snippet .row { margin: 16px 0 12px; line-height: 1.6 }
+.snippet .actions { width: auto; flex-wrap: wrap; margin-left: auto }
+#copy-snippet { min-height: 35px; font-size: 13px; color: var(--mint); white-space: nowrap }
+.snippet pre {
+  margin: 0; padding: 16px; overflow-x: auto; border: 1px solid var(--border);
+  border-radius: 10px; background: #0b0f19; color: #d4dafa; tab-size: 2;
+}
+.snippet code { font: 13px/1.7 ui-monospace, monospace }
+footer { margin: 28px 0; line-height: 1.7 }
+@media (min-width: 580px) and (max-width: 1170px) {
+  #peers:has(article:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 970px) {
+  .dashboard { grid-template-columns: 1fr }
+  #metrics { grid-template-columns: repeat(2,1fr); column-gap: 30px }
+  .confidence { align-self: flex-start }
+}
+@media (max-width: 760px) {
+  nav { gap: 8px; flex-wrap: wrap; padding: 12px 0 }
+  .telemetry { width: 100%; padding: 0; border: none }
+  .heading { margin-top: 18px; gap: 15px }
+  .actions, label, select { width: 100% }
+  button { padding: 0 9px; font-size: 13px; flex: 1; gap: 5px }
+  .scene { flex-direction: column; align-items: flex-start; padding: 20px; gap: 16px; background: #171c30 }
+  .confidence { display: flex; gap: 6px; font-size: 12px; align-items: baseline }
+  #room { margin: 0 0 0 5px }
+  #waves { opacity: .45 }
+  .controls { padding: 12px }
+  .panel:not(.stage) { padding: 16px }
+  #metrics { grid-template-columns: 1fr }
+  .switch { flex-shrink: 0 }
+}
+@media (max-width: 400px) {
+  .actions svg { display: none }
+  .gauge { grid-template-columns: 125px 1fr 38px }
+}

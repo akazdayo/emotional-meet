@@ -3,3 +3,5 @@
 /emotional-meet
 /rooms.sqlite3
 /rooms.sqlite3-*
+/relay/target/
+/client/node_modules/
