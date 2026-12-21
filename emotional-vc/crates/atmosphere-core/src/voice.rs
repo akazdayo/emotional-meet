@@ -485,6 +485,7 @@ pub struct Voice {
     last_log_pitch: f32,
     last_rms: f32,
     last_valence: f32,
+    unweighted: Peer,
     pitch_center: f32,
     pitch_variance: f32,
     rough: f32,
@@ -581,24 +582,18 @@ impl Voice {
         }
         self.last_pitch = if speaking { hz } else { 0. };
         self.last_rms = rms;
-        let progress = unit(self.voiced_ms / config.target_ms);
-        let provisional = self.voiced_ms >= config.provisional_ms.min(config.target_ms);
-        let weight = if provisional {
-            progress * progress * (3. - 2. * progress)
-        } else {
-            0.
-        };
+        let (_, _, weight) = self.calibration(config);
         let [laughter, snicker, sigh, throat_clear] = events.map(unit);
         let [arousal, dominance, valence] = std::array::from_fn(|i| {
             if adv.is_some() && speaking {
-                weight * (self.emotion[i].z(raw_adv[i], 0.075) * (1.0 / 3.0)).clamp(-1., 1.)
+                (self.emotion[i].z(raw_adv[i], 0.075) * (1.0 / 3.0)).clamp(-1., 1.)
             } else {
                 0.
             }
         });
-        let falling = unit((self.last_valence - valence) * 2.);
-        self.last_valence = valence;
-        let cold = unit(-valence)
+        let falling = unit((self.last_valence - weight * valence) * 2.);
+        self.last_valence = weight * valence;
+        let cold = unit(-self.last_valence)
             .max(unit((0.5 - raw_adv[2]) * 3.))
             .max(falling);
         let laugh = snicker
@@ -606,12 +601,12 @@ impl Voice {
             .max(drop * (0.4 + 0.6 * cold));
         self.laugh_tail = laugh.max(self.laugh_tail * self.decay_280);
         let breath = unit(self.air.z(air, 0.18) * (1.0 / 3.0)).max(sigh);
-        Peer {
+        self.unweighted = Peer {
             speaking,
             vad: if speaking { vad } else { vad.min(0.54) },
-            progress,
+            progress: 0.,
             voiced_ms: self.voiced_ms,
-            baseline_pitch: if provisional { self.f0.mean } else { 0. },
+            baseline_pitch: 0.,
             valence,
             arousal,
             dominance,
@@ -625,21 +620,57 @@ impl Voice {
                 0.
             },
             jitter: if speaking {
-                weight * unit(self.roughness.z(self.rough, 0.10) * (1.0 / 3.0))
+                unit(self.roughness.z(self.rough, 0.10) * (1.0 / 3.0))
             } else {
                 0.
             },
-            breathiness: weight * breath,
-            forced_laugh: weight * self.laugh_tail,
+            breathiness: breath,
+            forced_laugh: self.laugh_tail,
             energy: if speaking {
-                0.5 + weight * (self.db.z(db, 5.) * (1.0 / 6.0)).clamp(-0.5, 0.5)
+                (self.db.z(db, 5.) * (1.0 / 6.0)).clamp(-0.5, 0.5)
             } else {
                 0.
             },
-            sigh: weight * sigh,
-            snicker: weight * snicker,
-            laughter: weight * laughter,
-            throat_clear: weight * throat_clear,
+            sigh,
+            snicker,
+            laughter,
+            throat_clear,
+        };
+        let mut peer = self.unweighted;
+        self.recalibrate(&mut peer, config, true);
+        peer
+    }
+
+    fn calibration(&self, config: &Config) -> (f32, bool, f32) {
+        let progress = unit(self.voiced_ms / config.target_ms);
+        let provisional = self.voiced_ms >= config.provisional_ms.min(config.target_ms);
+        let weight = if provisional {
+            progress * progress * (3. - 2. * progress)
+        } else {
+            0.
+        };
+        (progress, provisional, weight)
+    }
+
+    // Reweight cached evidence without counting another frame or reviving expired speech.
+    pub fn recalibrate(&mut self, p: &mut Peer, config: &Config, live: bool) {
+        let (progress, provisional, weight) = self.calibration(config);
+        p.progress = progress;
+        p.baseline_pitch = if provisional { self.f0.mean } else { 0. };
+        let raw = &self.unweighted;
+        self.last_valence = raw.valence * weight;
+        if live {
+            p.valence = self.last_valence;
+            p.arousal = raw.arousal * weight;
+            p.dominance = raw.dominance * weight;
+            p.jitter = raw.jitter * weight;
+            p.breathiness = raw.breathiness * weight;
+            p.forced_laugh = raw.forced_laugh * weight;
+            p.energy = if p.speaking { 0.5 + raw.energy * weight } else { 0. };
+            p.sigh = raw.sigh * weight;
+            p.snicker = raw.snicker * weight;
+            p.laughter = raw.laughter * weight;
+            p.throat_clear = raw.throat_clear * weight;
         }
     }
 }

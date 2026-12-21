@@ -38,12 +38,14 @@ export function bindWebRTCRoom(engine, options = {}) {
         for (const [id, entry] of wanted) {
             const old = bound.get(id);
             if (old && old.stream === entry.stream && old.track === entry.track &&
-                old.options.role === entry.options.role)
+                old.options.role === entry.options.role &&
+                old.options.displayName === entry.options.displayName &&
+                old.options.disableBrowserAudioProcessing === entry.options.disableBrowserAudioProcessing)
                 continue;
             if (!old)
                 engine.registerPeer(entry.options);
             try {
-                engine.attachMediaStream(id, entry.stream, entry.options.role);
+                engine.attachMediaStream(id, entry.stream, entry.options.role, entry.options);
             }
             catch (error) {
                 if (!old)

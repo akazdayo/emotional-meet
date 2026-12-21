@@ -75,18 +75,26 @@ function workerTransport(): WorkerTransport {
     url = undefined;
   }
 
+  let notify: ((error: Error) => void) | undefined;
   function stop(reason: Error) {
+    if (failure) return;
     failure = reason;
     worker?.terminate();
     worker = undefined;
     releaseUrl();
     for (const call of pending.values()) call.reject(reason);
     pending.clear();
+    notify?.(reason);
   }
 
   function send(message: Request, transfer: Transferable[] = []) {
     if (!worker) throw failure ?? new Error("Worker unavailable");
-    worker.postMessage(message, transfer);
+    try {
+      worker.postMessage(message, transfer);
+    } catch (error) {
+      stop(error instanceof Error ? error : new Error(String(error)));
+      throw error;
+    }
   }
 
   function request(message: Request, transfer?: Transferable[]) {
@@ -102,7 +110,8 @@ function workerTransport(): WorkerTransport {
     });
   }
 
-  async function start(bytes: Uint8Array): Promise<Runtime> {
+  async function start(bytes: Uint8Array, onFailure: (error: Error) => void): Promise<Runtime> {
+    notify = onFailure;
     const program = (port: string) =>
       `(${installWorker.toString()})(${port}, ${createWasmRuntime.toString()});`;
     function receive(data: Reply) {
@@ -167,7 +176,7 @@ function workerTransport(): WorkerTransport {
     };
   }
 
-  return { start, close: () => stop(new Error("Engine disposed")) };
+  return { start, close() { notify = undefined; stop(new Error("Engine disposed")); } };
 }
 
 /** Capture stays on the host. In worker mode getSnapshot() returns the latest completed read. */

@@ -1,3 +1,4 @@
+import { MediaInputs } from "../dist/media.js";
 import {
   createAtmosphereEngine,
   createWorkerAtmosphereEngine,
@@ -338,10 +339,8 @@ export async function bootDebugInspector(options = {}) {
   let peakHoldDb = -100;
   let audioCtx = null;
   let micStream = null;
-  let micSourceNode = null;
-  let micAnalyser = null;
-  let micAnalyserBuf = null;
-  let micMeterTimer = null;
+  let capture = null;
+  let micGeneration = 0;
 
   // Decoded audio file state
   let loadedFileMeta = null; // { name, decodedBuffer, pcm16k }
@@ -351,7 +350,7 @@ export async function bootDebugInspector(options = {}) {
 
   // Injection timers
   let activeEventTimer = null;
-  let activeSpikeTimer = null;
+  let spike = null;
 
   function ensureAudioContext() {
     if (!audioCtx) {
@@ -566,54 +565,35 @@ export async function bootDebugInspector(options = {}) {
   }
 
   let swapGeneration = 0;
+  let pendingEngine = null;
   async function initOrSwapEngine(mode, engineConfig) {
     const generation = ++swapGeneration;
-    const previousEngine = engine;
-    unsubscribe?.();
-    unsubscribe = null;
-    if (previousEngine) {
-      if (micStream) {
-        try {
-          previousEngine.detachMediaStream(PEER_ID);
-        } catch {}
-      }
-      previousEngine.dispose();
-      engine = null;
-    }
-
-    currentExecutionMode = mode;
-    lastEngineTs = 0;
-    const nextEngine = mode === "worker"
+    pendingEngine?.dispose();
+    const candidate = mode === "worker"
       ? createWorkerAtmosphereEngine(engineConfig, wasmBytes)
       : createAtmosphereEngine(engineConfig, wasmBytes);
-
+    pendingEngine = candidate;
     try {
-      await nextEngine.init();
-    } catch (error) {
-      nextEngine.dispose();
+      await candidate.init();
       if (disposed || generation !== swapGeneration) return;
-      throw error;
+      candidate.registerPeer({ peerId: PEER_ID, role: "self", disableBrowserAudioProcessing: false });
+      const initial = candidate.syncSnapshot ? await candidate.syncSnapshot(0) : candidate.getSnapshot(0);
+      if (disposed || generation !== swapGeneration) return;
+      cancelSpike();
+      unsubscribe?.();
+      engine?.dispose();
+      engine = candidate;
+      currentExecutionMode = mode;
+      lastEngineTs = 0;
+      unsubscribe = engine.subscribe(renderSnapshot);
+      renderSnapshot(initial);
+      updateConfigStatusLine(engineConfig);
+    } catch (error) {
+      if (!disposed && generation === swapGeneration) throw error;
+    } finally {
+      if (pendingEngine === candidate) pendingEngine = null;
+      if (engine !== candidate) candidate.dispose();
     }
-    if (disposed || generation !== swapGeneration) {
-      nextEngine.dispose();
-      return;
-    }
-    nextEngine.registerPeer({
-      peerId: PEER_ID,
-      role: "self",
-      disableBrowserAudioProcessing: false,
-    });
-    engine = nextEngine;
-
-    if (micStream) {
-      engine.attachMediaStream(PEER_ID, micStream, "self");
-    }
-
-    unsubscribe = engine.subscribe(snapshot => renderSnapshot(snapshot));
-    const initial = await readFreshSnapshot(0);
-    if (disposed || generation !== swapGeneration) return;
-    if (initial) renderSnapshot(initial);
-    updateConfigStatusLine(engineConfig);
   }
 
   function updateConfigStatusLine(engineConfig) {
@@ -632,7 +612,7 @@ export async function bootDebugInspector(options = {}) {
     setError("");
     try {
       const { executionMode, engineConfig } = readUiConfig();
-      if (!engine || executionMode !== currentExecutionMode) {
+      if (!engine || pendingEngine || executionMode !== currentExecutionMode) {
         await initOrSwapEngine(executionMode, engineConfig);
       } else {
         engine.configure(engineConfig);
@@ -675,37 +655,6 @@ export async function bootDebugInspector(options = {}) {
     }
   }
 
-  function stopMicMeter() {
-    if (micMeterTimer !== null) {
-      clearInterval(micMeterTimer);
-      micMeterTimer = null;
-    }
-    if (micSourceNode) {
-      try {
-        micSourceNode.disconnect();
-      } catch {}
-      micSourceNode = null;
-    }
-    micAnalyser = null;
-    micAnalyserBuf = null;
-  }
-
-  function startMicMeter(stream) {
-    stopMicMeter();
-    const ctx = ensureAudioContext();
-    micSourceNode = ctx.createMediaStreamSource(stream);
-    micAnalyser = ctx.createAnalyser();
-    micAnalyser.fftSize = 1024;
-    micAnalyserBuf = new Float32Array(micAnalyser.fftSize);
-    micSourceNode.connect(micAnalyser);
-
-    micMeterTimer = setInterval(() => {
-      if (!micAnalyser || !micAnalyserBuf) return;
-      micAnalyser.getFloatTimeDomainData(micAnalyserBuf);
-      renderLevelMeter(computeLevelMetrics(micAnalyserBuf), "mic");
-    }, 50);
-  }
-
   function buildMicConstraints() {
     const raw = Boolean(els.chkRawMic.checked);
     const deviceId = els.micDeviceSelect.value;
@@ -719,11 +668,11 @@ export async function bootDebugInspector(options = {}) {
   }
 
   function stopMic() {
-    stopMicMeter();
+    micGeneration++;
+    if (spike?.count < 10) cancelSpike();
+    capture?.close();
+    capture = null;
     if (micStream) {
-      try {
-        engine?.detachMediaStream(PEER_ID);
-      } catch {}
       micStream.getTracks().forEach(t => t.stop());
       micStream = null;
     }
@@ -738,6 +687,7 @@ export async function bootDebugInspector(options = {}) {
   async function startMic() {
     setError("");
     stopFileStream();
+    const generation = ++micGeneration;
     const mediaDevices = win.navigator?.mediaDevices;
     if (!mediaDevices?.getUserMedia) {
       setError("navigator.mediaDevices.getUserMedia unavailable (use localhost or HTTPS).");
@@ -745,10 +695,9 @@ export async function bootDebugInspector(options = {}) {
     }
     els.btnStartMic.disabled = true;
     try {
-      ensureAudioContext();
       const constraints = buildMicConstraints();
       const stream = await mediaDevices.getUserMedia(constraints);
-      if (disposed || !engine) {
+      if (disposed || !engine || generation !== micGeneration) {
         stream.getTracks().forEach(t => t.stop());
         return;
       }
@@ -762,19 +711,32 @@ export async function bootDebugInspector(options = {}) {
         await track.applyConstraints({ noiseSuppression: !raw, autoGainControl: !raw });
       } catch {}
 
+      if (generation !== micGeneration) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
       micStream = stream;
       track.addEventListener("ended", () => {
         if (micStream === stream) stopMic();
       });
 
       await refreshAudioDevices();
+      if (generation !== micGeneration) return;
       const settings = typeof track.getSettings === "function" ? track.getSettings() : {};
       if (settings.deviceId && Array.from(els.micDeviceSelect.options).some(o => o.value === settings.deviceId)) {
         els.micDeviceSelect.value = settings.deviceId;
       }
 
-      engine.attachMediaStream(PEER_ID, stream, "self");
-      startMicMeter(stream);
+      capture = new MediaInputs();
+      capture.attach(PEER_ID, stream, undefined, (pcm, time) => {
+        if (generation !== micGeneration) return;
+        try {
+          submitFrame(pcm, monotonicTs(time), "mic");
+        } catch (error) {
+          stopMic();
+          setError(String(error));
+        }
+      });
 
       els.btnStartMic.disabled = true;
       els.btnStopMic.disabled = false;
@@ -783,6 +745,7 @@ export async function bootDebugInspector(options = {}) {
         `Mic: LIVE | label="${track.label || "microphone"}" | sampleRate=${settings.sampleRate ?? "?"}Hz | noiseSuppression=${settings.noiseSuppression ?? !raw} | autoGainControl=${settings.autoGainControl ?? !raw}`,
       );
     } catch (err) {
+      if (generation !== micGeneration) return;
       stopMic();
       setError(`Start Mic failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -808,6 +771,7 @@ export async function bootDebugInspector(options = {}) {
   }
 
   function stopFileStream(completed = false) {
+    if (spike?.count < 10) cancelSpike();
     if (fileStreamTimer !== null) {
       clearInterval(fileStreamTimer);
       fileStreamTimer = null;
@@ -875,11 +839,17 @@ export async function bootDebugInspector(options = {}) {
         const end = Math.min(pcm16k.length, sampleOffset + FRAME_SAMPLES);
         frameBuf.set(pcm16k.subarray(sampleOffset, end));
         const ts = monotonicTs(baseEngineTs + (frameIndex + 1) * FRAME_DURATION_MS);
-        engine.pushPcm16k(PEER_ID, frameBuf, ts);
+        try {
+          submitFrame(frameBuf, ts, "audio-file");
+        } catch (error) {
+          stopFileStream();
+          setError(String(error));
+          return;
+        }
         frameIndex++;
       }
 
-      renderLevelMeter(computeLevelMetrics(frameBuf), "audio-file");
+
       const curSec = ((frameIndex * FRAME_SAMPLES) / TARGET_SAMPLE_RATE).toFixed(2);
       const totSec = (pcm16k.length / TARGET_SAMPLE_RATE).toFixed(2);
       setText(
@@ -896,10 +866,8 @@ export async function bootDebugInspector(options = {}) {
       }
     };
 
+    fileStreamTimer = setInterval(pushDueFrames, FRAME_DURATION_MS);
     pushDueFrames();
-    if (frameIndex < totalFrames) {
-      fileStreamTimer = setInterval(pushDueFrames, FRAME_DURATION_MS);
-    }
   }
 
   async function loadAndStreamAudioFile(file) {
@@ -954,7 +922,7 @@ export async function bootDebugInspector(options = {}) {
           return;
         }
         tick++;
-        const liveExternalStream = Boolean(micStream) || fileStreamTimer !== null;
+        const liveExternalStream = Boolean(micStream) || fileStreamTimer !== null || Boolean(spike);
         const ts = monotonicTs(liveExternalStream ? nowFn() : baseTs + tick * FRAME_DURATION_MS);
         engine.pushParalinguisticEvents(PEER_ID, scores, ts);
         // When neither mic nor file stream is pushing PCM frames, push a 20ms silent carrier frame
@@ -992,94 +960,83 @@ export async function bootDebugInspector(options = {}) {
     });
   }
 
-  // 200ms Full-Scale Noise Spike Injection (10 x 20ms = 3200 samples @ +-1.0)
+  function cancelSpike(result = null) {
+    if (!spike) return;
+    clearInterval(spike.timer);
+    clearTimeout(spike.timeout);
+    spike.resolve(result);
+    spike = null;
+    els.btnInjectSpike.disabled = false;
+  }
+
+  function failSpike(run, error) {
+    if (run !== spike) return;
+    cancelSpike();
+    setError(String(error));
+  }
+
+  // Keep snapshot barriers in PCM order even when the worker is several frames behind.
+  function measure(run, ts) {
+    run.reads.push(readFreshSnapshot(ts).catch(error => failSpike(run, error)));
+  }
+
+  function finishSpike(run, [baseline, ...frames]) {
+    if (run !== spike) return;
+    const delta = key => Math.max(...frames.map(s =>
+      Math.abs(s.atmosphere[key] - baseline.atmosphere[key])));
+    const peak = key => Math.max(...frames.map(s => s.instantLogMetrics[key]));
+    const maxDeltaTension = delta("tension");
+    const maxDeltaMiasma = delta("miasma");
+    const calibrated = baseline.roomCalibration.allCalibrated;
+    const passed = calibrated && Math.max(maxDeltaTension, maxDeltaMiasma) < 0.035;
+    const verdict = !calibrated ? "INCONCLUSIVE (calibrate first)" : passed ? "PASS" : "FAIL";
+    renderSnapshot(frames.at(-1));
+    setText(els.injectStatus,
+      `200ms Full-Scale Noise Spike: max |dTension|=${format4(maxDeltaTension)}, max |dMiasma|=${format4(maxDeltaMiasma)} (limit 0.0350) ${verdict}`);
+    cancelSpike({ maxDeltaTension, maxDeltaMiasma, peakInstTension: peak("tension"),
+      peakInstMiasma: peak("miasma"), passed, calibrated });
+  }
+
+  // Mic and file frames retain their original timestamps. Only idle injection owns a timer.
+  function submitFrame(pcm, ts, source) {
+    const run = spike;
+    const replace = run && run.count < 10;
+    if (replace) {
+      pcm = run.noise;
+      for (let i = 0; i < pcm.length; i++) {
+        run.seed = (Math.imul(run.seed, 1664525) + 1013904223) >>> 0;
+        pcm[i] = run.seed >>> 31 ? 1 : -1;
+      }
+    }
+    engine.pushPcm16k(PEER_ID, pcm, ts);
+    renderLevelMeter(computeLevelMetrics(pcm), replace ? "spike-0dBFS" : source);
+    if (!replace) return;
+    measure(run, ts);
+    if (++run.count === 10) {
+      clearInterval(run.timer);
+      Promise.all(run.reads).then(values => finishSpike(run, values)).catch(error => failSpike(run, error));
+    }
+  }
+
   async function injectNoiseSpike200ms() {
     if (!engine) return null;
+    cancelSpike();
     setError("");
-    if (activeSpikeTimer !== null) {
-      clearInterval(activeSpikeTimer);
-      activeSpikeTimer = null;
-    }
-
-    const totalFrames = 10; // 10 * 20ms = 200ms
-    const spikeFrame = new Float32Array(FRAME_SAMPLES);
-    let seed = 0x9e3779b9;
-    let nextFrame = 0;
-    let inFlight = false;
-
     els.btnInjectSpike.disabled = true;
-    const baseTs = monotonicTs(lastEngineTs > 0 ? Math.max(nowFn(), lastEngineTs) : nowFn());
-    const baselineSnap = await readFreshSnapshot(baseTs);
-    const baseTension = baselineSnap?.atmosphere.tension ?? 0;
-    const baseMiasma = baselineSnap?.atmosphere.miasma ?? 0;
-    let maxDeltaTension = 0;
-    let maxDeltaMiasma = 0;
-    let peakInstTension = 0;
-    let peakInstMiasma = 0;
-
     return new Promise(resolve => {
-      const step = async () => {
-        if (inFlight) return;
-        if (!engine || disposed) {
-          if (activeSpikeTimer !== null) clearInterval(activeSpikeTimer);
-          activeSpikeTimer = null;
-          els.btnInjectSpike.disabled = false;
-          resolve(null);
-          return;
-        }
-        inFlight = true;
+      const run = spike = { resolve, count: 0, seed: 0x9e3779b9, noise: new Float32Array(FRAME_SAMPLES), reads: [] };
+      run.timeout = setTimeout(() => failSpike(run, "Noise injection timed out"), 5000);
+      const live = micStream || fileStreamTimer !== null;
+      const base = live ? lastEngineTs : monotonicTs(nowFn());
+      measure(run, base);
+      if (live) return;
+      run.timer = setInterval(() => {
+        if (run !== spike || run.count >= 10) return;
         try {
-          while (nextFrame < totalFrames) {
-            nextFrame++;
-            if (nextFrame >= totalFrames && activeSpikeTimer !== null) {
-              clearInterval(activeSpikeTimer);
-              activeSpikeTimer = null;
-            }
-            for (let i = 0; i < FRAME_SAMPLES; i++) {
-              seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-              spikeFrame[i] = (seed >>> 31) === 0 ? 1.0 : -1.0;
-            }
-            const ts = monotonicTs(baseTs + nextFrame * FRAME_DURATION_MS);
-            engine.pushPcm16k(PEER_ID, spikeFrame, ts);
-            renderLevelMeter(computeLevelMetrics(spikeFrame), "spike-0dBFS");
-
-            const snap = await readFreshSnapshot(ts);
-            if (snap) {
-              renderSnapshot(snap);
-              maxDeltaTension = Math.max(maxDeltaTension, Math.abs(snap.atmosphere.tension - baseTension));
-              maxDeltaMiasma = Math.max(maxDeltaMiasma, Math.abs(snap.atmosphere.miasma - baseMiasma));
-              peakInstTension = Math.max(peakInstTension, snap.instantLogMetrics.tension);
-              peakInstMiasma = Math.max(peakInstMiasma, snap.instantLogMetrics.miasma);
-            }
-
-            if (nextFrame >= totalFrames) {
-              els.btnInjectSpike.disabled = false;
-              const passed = Math.max(maxDeltaTension, maxDeltaMiasma) < 0.035;
-              const summary = {
-                maxDeltaTension,
-                maxDeltaMiasma,
-                peakInstTension,
-                peakInstMiasma,
-                passed,
-              };
-              setText(
-                els.injectStatus,
-                `200ms Full-Scale Noise Spike: max |dTension|=${format4(maxDeltaTension)}, max |dMiasma|=${format4(maxDeltaMiasma)} (${passed ? "< 0.0350 PASS" : ">= 0.0350"}) | peak instantLog tension=${format4(peakInstTension)}, miasma=${format4(peakInstMiasma)}`,
-              );
-              resolve(summary);
-              return;
-            }
-            // Yield one 20ms interval per frame so UI table ticks remain observable live
-            break;
-          }
-        } finally {
-          inFlight = false;
+          submitFrame(null, monotonicTs(base + (run.count + 1) * FRAME_DURATION_MS), "idle");
+        } catch (error) {
+          failSpike(run, error);
         }
-      };
-
-      void step();
-      activeSpikeTimer = setInterval(() => {
-        void step();
       }, FRAME_DURATION_MS);
     });
   }
@@ -1144,6 +1101,7 @@ export async function bootDebugInspector(options = {}) {
   els.btnResetCalibration.addEventListener("click", () => {
     if (!engine) return;
     lastEngineTs = 0;
+    cancelSpike();
     engine.resetCalibration(PEER_ID);
     void readFreshSnapshot(0).then(snap => {
       if (snap) renderSnapshot(snap);
@@ -1201,18 +1159,17 @@ export async function bootDebugInspector(options = {}) {
     }
   });
 
-  if (win.navigator?.mediaDevices?.addEventListener) {
-    win.navigator.mediaDevices.addEventListener("devicechange", () => {
-      void refreshAudioDevices();
-    });
-  }
+  win.navigator?.mediaDevices?.addEventListener?.("devicechange", refreshAudioDevices);
 
   function dispose() {
     if (disposed) return;
     disposed = true;
-    if (activeEventTimer !== null) clearInterval(activeEventTimer);
-    if (activeSpikeTimer !== null) clearInterval(activeSpikeTimer);
-    activeEventTimer = activeSpikeTimer = null;
+    win.navigator?.mediaDevices?.removeEventListener?.("devicechange", refreshAudioDevices);
+    win.removeEventListener?.("pagehide", dispose);
+    pendingEngine?.dispose();
+    cancelSpike();
+    clearInterval(activeEventTimer);
+    activeEventTimer = null;
     stopFileStream();
     stopMic();
     unsubscribe?.();

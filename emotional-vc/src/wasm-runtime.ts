@@ -28,7 +28,7 @@ export interface LocalRuntime extends Runtime {
 }
 
 export interface WorkerTransport {
-  start(bytes: Uint8Array): Promise<Runtime>;
+  start(bytes: Uint8Array, onFailure: (error: Error) => void): Promise<Runtime>;
   close(): void;
 }
 

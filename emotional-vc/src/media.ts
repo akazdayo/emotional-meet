@@ -36,11 +36,25 @@ export class MediaInputs {
   private readonly context = createContext();
   private readonly epoch = performance.now() - this.context.currentTime * 1000;
   private module?: Promise<void>;
-  private readonly streams = new Map<string, () => void>();
+  private readonly streams = new Map<string, {
+    stream: MediaStream; track: MediaStreamTrack; disable?: boolean; disconnect(): void;
+  }>();
 
-  attach(id: string, stream: MediaStream, disableProcessing: boolean, push: FrameHandler) {
+  attach(id: string, stream: MediaStream, disable: boolean | undefined, push: FrameHandler) {
     const track = stream.getAudioTracks()[0];
     if (!track) throw new TypeError("MediaStream has no audio track");
+    const previous = this.streams.get(id);
+    const apply = () => {
+      if (disable !== undefined) {
+        void track.applyConstraints({ noiseSuppression: !disable, autoGainControl: !disable })
+          .catch(error => console.warn("Cannot update microphone processing", error));
+      }
+    };
+    if (previous?.stream === stream && previous.track === track) {
+      if (previous.disable !== disable) apply();
+      previous.disable = disable;
+      return false;
+    }
     const source = this.context.createMediaStreamSource(new MediaStream([track]));
     this.detach(id);
     let node: AudioWorkletNode | undefined;
@@ -54,18 +68,15 @@ export class MediaInputs {
       track.removeEventListener("ended", ended);
     };
     const ended = () => this.detach(id);
-    this.streams.set(id, disconnect);
+    this.streams.set(id, { stream, track, disable, disconnect });
     track.addEventListener("ended", ended);
-    if (disableProcessing) {
-      void track.applyConstraints({ noiseSuppression: false, autoGainControl: false })
-        .catch(error => console.warn("Cannot disable microphone processing", error));
-    }
+    apply();
     this.module ??= loadCapture(this.context.audioWorklet).catch(error => {
       this.module = undefined;
       throw error;
     });
     void Promise.all([this.module, this.context.resume()]).then(() => {
-      if (this.streams.get(id) !== disconnect) return;
+      if (this.streams.get(id)?.disconnect !== disconnect) return;
       node = new AudioWorkletNode(this.context, "emotional-vc-capture", {
         channelCount: 1, channelCountMode: "explicit", outputChannelCount: [1],
       });
@@ -74,14 +85,15 @@ export class MediaInputs {
       // the microphone or duplicating playback of an incoming remote stream.
       source.connect(node).connect(this.context.destination);
     }).catch(error => {
-      if (this.streams.get(id) !== disconnect) return;
+      if (this.streams.get(id)?.disconnect !== disconnect) return;
       this.detach(id);
       console.error("Could not start EmotionalVC capture", error);
     });
+    return true;
   }
 
   detach(id: string) {
-    this.streams.get(id)?.();
+    this.streams.get(id)?.disconnect();
     this.streams.delete(id);
   }
 

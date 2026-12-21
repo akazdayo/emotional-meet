@@ -293,3 +293,68 @@ test('execution-mode="worker" selects the worker engine on the custom element',
     assert.ok(threads.some(thread => thread.threadId > 0));
     assert.equal((await engine.syncSnapshot()).peerCount, 0);
   });
+
+for (const mode of ['worker', 'main-thread']) {
+  test(mode + ' recalibrates active and idle peers without additional PCM', async t => {
+    if (mode === 'worker') installWorker(t);
+    else replaceGlobal(t, 'Worker', undefined);
+    const calibration = { provisionalVoicedMs: 100, targetVoicedMs: 300 };
+    const engine = createWorkerAtmosphereEngine({ calibration }, wasm);
+    t.after(() => engine.dispose());
+    await engine.init();
+    engine.registerPeer({ peerId: 'p', role: 'self' });
+    engine.pushPcm16k('p', Float32Array.from({ length: 16000 },
+      (_, i) => 0.25 * Math.sin(i * Math.PI / 50)), 1000);
+    const first = await engine.syncSnapshot(1000);
+    const initial = first.peers[0].calibration;
+    assert.ok(initial.baselinePitchHz > 150);
+    assert.equal(initial.progress, 1);
+    engine.configure({ calibration: { targetVoicedMs: 4000, provisionalVoicedMs: 1500 } });
+    const next = await engine.syncSnapshot(1000);
+    const current = next.peers[0].calibration;
+    assert.equal(current.baselinePitchHz, null);
+    assert.equal(current.progress, Math.fround(initial.voicedDurationMs / 4000));
+    assert.equal(next.atmosphere.confidence, current.progress);
+    assert.equal(next.atmosphere.moodLabel, 'calibrating');
+    assert.equal(next.atmosphere.tension, first.atmosphere.tension);
+    await engine.syncSnapshot(1500);
+    engine.configure({ calibration: { provisionalVoicedMs: 100 } });
+    const idle = await engine.syncSnapshot(1500);
+    assert.equal(idle.peers[0].calibration.baselinePitchHz, initial.baselinePitchHz);
+    assert.equal(idle.peers[0].isSpeaking, false);
+    engine.configure({ calibration });
+    const restored = await engine.syncSnapshot(1500);
+    assert.deepEqual(restored.peers[0].calibration, initial);
+    assert.ok(restored.atmosphere.confidence > 0.85);
+    assert.equal(restored.activeSpeakerCount, 0);
+  });
+}
+
+test('terminal worker errors stop subscriptions and invalidate cached and pending reads', async t => {
+  let worker, terminated = 0;
+  replaceGlobal(t, 'Worker', class {
+    constructor() { worker = this; }
+    postMessage({ id, op }) {
+      if (this.stalled || id === undefined) return;
+      const result = op === 'snapshot' ? { data: new Float32Array(526) } : undefined;
+      queueMicrotask(() => this.onmessage({ data: { id, result } }));
+    }
+    terminate() { terminated++; }
+  });
+  const engine = createWorkerAtmosphereEngine({}, wasm);
+  t.after(() => engine.dispose());
+  await engine.init();
+  const clear = t.mock.method(globalThis, 'clearInterval');
+  engine.subscribe(() => {});
+  worker.stalled = true;
+  const pending = engine.syncSnapshot();
+  worker.onerror({ message: 'worker crashed' });
+  await assert.rejects(pending, /worker crashed/);
+  await assert.rejects(engine.init(), /worker crashed/);
+  await assert.rejects(engine.syncSnapshot(), /worker crashed/);
+  assert.throws(() => engine.getSnapshot(), /worker crashed/);
+  assert.throws(() => engine.configure({}), /worker crashed/);
+  assert.equal(clear.mock.callCount(), 1);
+  engine.dispose();
+  assert.equal(terminated, 1);
+});

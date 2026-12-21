@@ -23,7 +23,7 @@ export interface LocalRuntime extends Runtime {
     snapshot(time: number): RuntimeSnapshot;
 }
 export interface WorkerTransport {
-    start(bytes: Uint8Array): Promise<Runtime>;
+    start(bytes: Uint8Array, onFailure: (error: Error) => void): Promise<Runtime>;
     close(): void;
 }
 /** Also serialized into the Blob worker. Keep all runtime dependencies inside this function. */
