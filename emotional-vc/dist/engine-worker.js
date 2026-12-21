@@ -56,7 +56,10 @@ function workerTransport() {
             URL.revokeObjectURL(url);
         url = undefined;
     }
+    let notify;
     function stop(reason) {
+        if (failure)
+            return;
         failure = reason;
         worker?.terminate();
         worker = undefined;
@@ -64,11 +67,18 @@ function workerTransport() {
         for (const call of pending.values())
             call.reject(reason);
         pending.clear();
+        notify?.(reason);
     }
     function send(message, transfer = []) {
         if (!worker)
             throw failure ?? new Error("Worker unavailable");
-        worker.postMessage(message, transfer);
+        try {
+            worker.postMessage(message, transfer);
+        }
+        catch (error) {
+            stop(error instanceof Error ? error : new Error(String(error)));
+            throw error;
+        }
     }
     function request(message, transfer) {
         return new Promise((resolve, reject) => {
@@ -83,7 +93,8 @@ function workerTransport() {
             }
         });
     }
-    async function start(bytes) {
+    async function start(bytes, onFailure) {
+        notify = onFailure;
         const program = (port) => `(${installWorker.toString()})(${port}, ${createWasmRuntime.toString()});`;
         function receive(data) {
             if (data.error !== undefined)
@@ -152,7 +163,7 @@ function workerTransport() {
             },
         };
     }
-    return { start, close: () => stop(new Error("Engine disposed")) };
+    return { start, close() { notify = undefined; stop(new Error("Engine disposed")); } };
 }
 /** Capture stays on the host. In worker mode getSnapshot() returns the latest completed read. */
 export function createWorkerAtmosphereEngine(config = {}, wasmBytes) {

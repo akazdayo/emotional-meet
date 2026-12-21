@@ -5,7 +5,7 @@ export declare class MediaInputs {
     private readonly epoch;
     private module?;
     private readonly streams;
-    attach(id: string, stream: MediaStream, disableProcessing: boolean, push: FrameHandler): void;
+    attach(id: string, stream: MediaStream, disable: boolean | undefined, push: FrameHandler): boolean;
     detach(id: string): void;
     close(): void;
 }

@@ -542,6 +542,10 @@ pub extern "C" fn configure(
     slew: f32,
 ) {
     ENGINE.with_borrow_mut(|e| {
+        let changed = provisional_ms != e.config.provisional_ms || target_ms != e.config.target_ms;
+        if changed {
+            e.flush();
+        }
         e.config = Config {
             provisional_ms,
             target_ms,
@@ -550,6 +554,16 @@ pub extern "C" fn configure(
             attack_ms,
             release_ms,
             slew,
+        };
+        if changed {
+            for (stream, peer) in e.streams.iter_mut().zip(&mut e.peers) {
+                if let (Some(s), Some(p)) = (stream, peer) {
+                    let live = e.clock.is_some_and(|t| t - s.last <= 100.);
+                    s.voice.recalibrate(p, &e.config, live);
+                }
+            }
+            // Refresh confidence and mood without advancing the smoothing clock.
+            e.output = e.room.update(&e.peers[..e.slot_bound], 0., &e.config);
         }
     });
 }

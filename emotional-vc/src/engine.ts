@@ -23,14 +23,12 @@ function status(progress: number): CalibrationStatus {
   return progress >= 1 ? "calibrated" : progress > 0 ? "calibrating" : "uncalibrated";
 }
 
-type PeerIdentity = Pick<Peer, "slot" | "peerId" | "role">;
-function readPeer(data: Float32Array, { slot, peerId, role }: PeerIdentity, targetMs: number): PeerVoiceSnapshot {
+type PeerIdentity = Pick<Peer, "slot" | "peerId" | "role" | "displayName">;
+function readPeer(data: Float32Array, { slot, peerId, role, displayName }: PeerIdentity): PeerVoiceSnapshot {
   const i = 14 + slot * 16;
-  // The core caches progress until the next frame. Reflect a changed target
-  // even for a silent peer, using the same accumulated voiced time.
-  const progress = Math.min(1, data[i + 3] / targetMs);
+  const progress = data[i + 2];
   return {
-    peerId, role, isSpeaking: Boolean(data[i]), vadProbability: data[i + 1],
+    peerId, role, ...(displayName !== undefined ? { displayName } : {}), isSpeaking: Boolean(data[i]), vadProbability: data[i + 1],
     calibration: {
       status: status(progress), progress,
       voicedDurationMs: data[i + 3], baselinePitchHz: data[i + 4] || null,
@@ -88,7 +86,9 @@ export function createEngineSession(
   let refresh: ReturnType<typeof setTimeout> | undefined;
   let emitting = false;
 
+  let failure: Error | undefined;
   function ready() {
+    if (failure) throw failure;
     if (!core) throw new Error(disposed ? "Engine disposed" : "Await engine.init() first");
     return core;
   }
@@ -104,13 +104,16 @@ export function createEngineSession(
       if (!response.ok) throw new Error("WASM load failed: " + response.status);
       source = new Uint8Array(await response.arrayBuffer());
     }
-    if (disposed) throw new Error("Engine disposed");
-    const wasm = await (transport ? transport.start(source) : createWasmRuntime(source));
-    if (disposed) throw new Error("Engine disposed");
+    if (disposed) throw failure ?? new Error("Engine disposed");
+    const wasm = await (transport ? transport.start(source, error => {
+      failure = error;
+      engine.dispose();
+    }) : createWasmRuntime(source));
+    if (disposed) throw failure ?? new Error("Engine disposed");
     if (transport) {
       const initial = await wasm.snapshot(0);
-      if (disposed) throw new Error("Engine disposed");
-      cached = decode(initial, 0, [], settings[1]);
+      if (disposed) throw failure ?? new Error("Engine disposed");
+      cached = decode(initial, 0, []);
     }
     wasm.configure(...settings);
     core = wasm;
@@ -163,18 +166,17 @@ export function createEngineSession(
     if (!transport) return engine.getSnapshot(timestampMs);
     clearTimeout(refresh);
     refresh = undefined;
-    // Capture the slot identities and target before awaiting the FIFO barrier.
-    const members = Array.from(peers.values(), ({ slot, peerId, role }) => ({ slot, peerId, role }));
-    const target = settings[1];
+    // Capture the slot identities before awaiting the FIFO barrier.
+    const members = Array.from(peers.values(), ({ slot, peerId, role, displayName }) => ({ slot, peerId, role, displayName }));
     const result = await ready().snapshot(timestampMs);
-    if (disposed) throw new Error("Engine disposed");
-    cached = decode(result, timestampMs, members, target);
+    if (disposed) throw failure ?? new Error("Engine disposed");
+    cached = decode(result, timestampMs, members);
     return cached;
   }
 
   const engine: AtmosphereEngine = {
     configure(patch) {
-      if (disposed) throw new Error("Engine disposed");
+      if (disposed) throw failure ?? new Error("Engine disposed");
       const next = {
         emitIntervalMs: patch.emitIntervalMs ?? interval,
         calibration: { ...live.calibration, ...patch.calibration },
@@ -197,7 +199,7 @@ export function createEngineSession(
       changed();
     },
     async init() {
-      if (disposed) throw new Error("Engine disposed");
+      if (disposed) throw failure ?? new Error("Engine disposed");
       initializing ??= load().catch(error => { initializing = undefined; throw error; });
       await initializing;
     },
@@ -220,18 +222,30 @@ export function createEngineSession(
       peers.delete(id);
       changed();
     },
-    attachMediaStream(id, stream, role) {
+    attachMediaStream(id, stream, role, options) {
       ready();
       if (!stream.getAudioTracks().length) throw new TypeError("MediaStream has no audio track");
       media ??= new MediaInputs();
       if (!peers.has(id)) engine.registerPeer({ peerId: id, role: role ?? "remote" });
       const p = peer(id);
-      if (role) p.role = role;
-      changed();
-      bridge?.reset(id);
-      p.used = 0;
-      media.attach(id, stream, p.role === "self" && (p.disableBrowserAudioProcessing ?? true),
+      const nextRole = role ?? p.role;
+      const disable = options ? options.disableBrowserAudioProcessing : p.disableBrowserAudioProcessing;
+      // A direct opt-out leaves caller-owned settings alone. The room explicitly
+      // manages processing in both directions when the preference changes.
+      const processing = nextRole === "remote" || (!options && disable === false)
+        ? undefined : disable ?? true;
+      const replaced = media.attach(id, stream, processing,
         (pcm, time) => engine.pushPcm16k(id, pcm, time));
+      if (replaced || p.role !== nextRole) {
+        bridge?.reset(id);
+        p.used = 0;
+      }
+      p.role = nextRole;
+      if (options) {
+        p.displayName = options.displayName;
+        p.disableBrowserAudioProcessing = disable;
+      }
+      changed();
     },
     detachMediaStream(id) {
       media?.detach(id);
@@ -275,10 +289,10 @@ export function createEngineSession(
       if (transport) return cached!;
       const state = wasm.snapshot(timestampMs);
       if (state instanceof Promise) throw new Error("Expected a synchronous WASM runtime");
-      return decode(state, timestampMs, peers.values(), settings[1]);
+      return decode(state, timestampMs, peers.values());
     },
     subscribe(listener) {
-      if (disposed) throw new Error("Engine disposed");
+      if (disposed) throw failure ?? new Error("Engine disposed");
       listeners.add(listener);
       startTimer();
       return () => {
@@ -310,9 +324,9 @@ export function createEngineSession(
 
 function decode(
   { data: d, wasmFrameProcessTimeUs, wasmInferenceTimeUs }: RuntimeSnapshot,
-  timestampMs: number, members: Iterable<PeerIdentity>, target: number,
+  timestampMs: number, members: Iterable<PeerIdentity>,
 ): RoomAtmosphereSnapshot {
-  const states = Array.from(members, p => readPeer(d, p, target));
+  const states = Array.from(members, p => readPeer(d, p));
   const progress = states.reduce((v, p) => v + p.calibration.progress, 0) / (states.length || 1);
   return {
     timestampMs, peerCount: states.length, activeSpeakerCount: states.filter(p => p.isSpeaking).length,

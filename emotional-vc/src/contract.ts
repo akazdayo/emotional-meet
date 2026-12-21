@@ -79,7 +79,8 @@ export interface AtmosphereEngine {
   unregisterPeer(peerId: string): void;
 
   /** 【高レベル入力】ブラウザの MediaStream (local / WebRTC remote) を接続 */
-  attachMediaStream(peerId: string, stream: MediaStream, role?: PeerRole): void;
+  attachMediaStream(peerId: string, stream: MediaStream, role?: PeerRole,
+    options?: Pick<RegisterPeerOptions, "displayName" | "disableBrowserAudioProcessing">): void;
   detachMediaStream(peerId: string): void;
 
   /**
@@ -120,6 +121,7 @@ export type AtmosphereMoodLabel =
 
 /** 各話者のエッジ内推定状態（UI表示またはデバッグ用。必要に応じて非表示可） */
 export interface PeerVoiceSnapshot {
+  displayName?: string;
   peerId: string;
   role: PeerRole;
   isSpeaking: boolean;

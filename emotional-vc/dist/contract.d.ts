@@ -67,7 +67,7 @@ export interface AtmosphereEngine {
     registerPeer(options: RegisterPeerOptions): void;
     unregisterPeer(peerId: string): void;
     /** 【高レベル入力】ブラウザの MediaStream (local / WebRTC remote) を接続 */
-    attachMediaStream(peerId: string, stream: MediaStream, role?: PeerRole): void;
+    attachMediaStream(peerId: string, stream: MediaStream, role?: PeerRole, options?: Pick<RegisterPeerOptions, "displayName" | "disableBrowserAudioProcessing">): void;
     detachMediaStream(peerId: string): void;
     /**
      * 【低レベル・決定論入力】16kHz モノラル Float32 PCM [-1, 1] を直接投入
@@ -89,6 +89,7 @@ export type CalibrationStatus = "uncalibrated" | "calibrating" | "calibrated";
 export type AtmosphereMoodLabel = "calibrating" | "warm_flow" | "calm_neutral" | "tense_focus" | "awkward_freeze" | "forced_harmony" | "heavy_miasma";
 /** 各話者のエッジ内推定状態（UI表示またはデバッグ用。必要に応じて非表示可） */
 export interface PeerVoiceSnapshot {
+    displayName?: string;
     peerId: string;
     role: PeerRole;
     isSpeaking: boolean;
