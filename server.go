@@ -188,20 +188,32 @@ func (l *lobby) change(c fiber.Ctx) error {
 func (l *lobby) app() *fiber.App {
 	app := fiber.New()
 	for route, file := range map[string]string{
-		"/":                "index.html",
-		"/media.js":        "media.js",
-		"/moq.js":          "moq.js",
-		"/mic.js":          "mic.js",
-		"/app.js":          "app.js",
-		"/style.css":       "style.css",
-		"/sky.svg":         "sky.svg",
-		"/icons.svg":       "icons.svg",
+		"/":                 "index.html",
+		"/media.js":         "media.js",
+		"/moq.js":           "moq.js",
+		"/mic.js":           "mic.js",
+		"/app.js":           "app.js",
+		"/style.css":        "style.css",
+		"/sky.svg":          "sky.svg",
+		"/icons.svg":        "icons.svg",
 		"/muse-normal.svg":  "muse-normal.svg",
 		"/muse-happy.svg":   "muse-happy.svg",
 		"/muse-angry.svg":   "muse-angry.svg",
 		"/muse-sad.svg":     "muse-sad.svg",
 		"/audio-adapter.js": "audio-adapter.js",
 		"/atmosphere-ui.js": "atmosphere-ui.js",
+		// UI/UX 案の比較用。既存の画面（/）と API には手を入れていない。
+		"/proposals":        "proposals.html",
+		"/proposal-core.js": "proposal-core.js",
+		"/a/":               "a/index.html",
+		"/a/style.css":      "a/style.css",
+		"/a/app.js":         "a/app.js",
+		"/b/":               "b/index.html",
+		"/b/style.css":      "b/style.css",
+		"/b/app.js":         "b/app.js",
+		"/c/":               "c/index.html",
+		"/c/style.css":      "c/style.css",
+		"/c/app.js":         "c/app.js",
 	} {
 		data, err := assets.ReadFile("web/" + file)
 		if err != nil {

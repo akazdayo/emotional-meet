@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Emotional Meet — 案C Workspace</title>
+    <link rel="icon" href="/muse-normal.svg" />
+    <link rel="stylesheet" href="/c/style.css" />
+    <script defer src="/proposal-core.js"></script>
+    <script defer src="/c/app.js"></script>
+  </head>
+  <body>
+    <div id="offline" role="alert" hidden>
+      サーバーに接続できません。再接続しています…
+    </div>
+    <div id="app" data-in="0">
+      <!-- 左：部屋の一覧と自分の状態。会議中も消えない。 -->
+      <nav id="sidebar" aria-label="部屋">
+        <a class="brand" href="/c/"
+          ><span class="logo" data-icon="wave"></span>Emotional Meet</a
+        >
+        <div class="starters">
+          <button type="button" id="create" class="btn primary">
+            <i data-icon="plus"></i><span>新しい会議</span><kbd>N</kbd>
+          </button>
+          <form id="codeForm" class="field" novalidate>
+            <i data-icon="link"></i>
+            <input
+              id="code"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="512"
+              placeholder="コード / URL で参加"
+              aria-label="会議コードまたは招待URLで参加"
+              aria-describedby="codeHint"
+            /><kbd>J</kbd>
+          </form>
+          <p id="codeHint" class="hint" aria-live="polite"></p>
+          <label class="field"
+            ><i data-icon="search"></i
+            ><input
+              id="query"
+              type="search"
+              placeholder="部屋を検索"
+              aria-label="部屋を検索" /><kbd>/</kbd></label
+          >
+        </div>
+        <div id="lists"></div>
+        <div id="user"></div>
+      </nav>
+      <!-- 中央：いまいる部屋。右：チャット。 -->
+      <main id="center"></main>
+      <aside id="chatPane" aria-label="チャット" hidden></aside>
+    </div>
+
+    <dialog id="modal">
+      <form method="dialog">
+        <div class="modalHead">
+          <h2 id="modalTitle"></h2>
+          <button type="button" id="modalClose" class="iconBtn" aria-label="閉じる">
+            <i data-icon="x"></i>
+          </button>
+        </div>
+        <div id="modalBody"></div>
+        <p id="modalWarn" role="alert"></p>
+        <div class="modalActions">
+          <button type="button" id="modalCancel" class="btn">キャンセル</button>
+          <button id="modalSubmit" class="btn primary"></button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toasts" aria-live="polite"></div>
+  </body>
+</html>

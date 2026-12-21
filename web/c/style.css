@@ -1,0 +1,1610 @@
+/* 案C「Workspace」— 常駐・高密度・キーボード中心。
+   装飾を引き、情報を詰める。色は「気分」と「いまいる部屋」を示すときだけ使う。
+   OS のライト / ダーク設定に従う（長時間つけっぱなしにする道具なので）。 */
+* {
+  box-sizing: border-box;
+}
+:root {
+  --bg: #f6f6f8;
+  --side: #ededf1;
+  --surface: #fff;
+  --hover: #17161c0f;
+  --ink: #17161c;
+  --muted: #5d5c6b;
+  --line: #dddce4;
+  --accent: #5b3fd6;
+  --accent-soft: #e8e3fb;
+  --on-accent: #fff;
+  --danger: #b4233f;
+  --danger-soft: #fbe6ea;
+  --ring: #9d86ff;
+  --tile-mix: #fff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131217;
+    --side: #0d0c10;
+    --surface: #1b1a21;
+    --hover: #ffffff14;
+    --ink: #ededf2;
+    --muted: #a09eaf;
+    --line: #2e2d38;
+    --accent: #a995ff;
+    --accent-soft: #2d2750;
+    --on-accent: #16122b;
+    --danger: #ff8fa3;
+    --danger-soft: #3a1a22;
+    --ring: #b7a6ff;
+    --tile-mix: #1b1a21;
+  }
+}
+.mood-normal,
+[data-mood='normal'] {
+  --mood: #8f7af0;
+}
+.mood-happy,
+[data-mood='happy'] {
+  --mood: #e2940f;
+}
+.mood-angry,
+[data-mood='angry'] {
+  --mood: #e0475b;
+}
+.mood-sad,
+[data-mood='sad'] {
+  --mood: #3f88ea;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'Hiragino Sans',
+    'Yu Gothic UI',
+    'Yu Gothic',
+    'Noto Sans JP',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+p,
+ul,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ico {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+i[data-icon] {
+  display: inline-flex;
+}
+.artSvg {
+  width: 68%;
+  height: 68%;
+  stroke: #433251;
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mascot {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* ショートカットは操作そのものに書いておく。覚えさせず、使うたびに目に入るようにする。 */
+kbd {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  font:
+    600 11px/18px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  text-align: center;
+  opacity: 0.8;
+}
+.mobileOnly {
+  display: none !important;
+}
+
+/* ── 共通部品 ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: color-mix(in srgb, var(--surface) 92%, var(--ink));
+}
+.btn kbd {
+  margin-left: 4px;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.btn.primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+}
+.btn.primary:disabled {
+  opacity: 0.4;
+}
+.btn.primary.danger {
+  background: var(--danger);
+}
+.btn[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.leaveBtn {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+.leaveBtn:hover {
+  background: var(--danger-soft);
+}
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--muted);
+  flex: none;
+}
+.iconBtn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.art {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #ffeedb;
+  flex: none;
+}
+.art.laptop {
+  background: #e2eeff;
+}
+.art.game {
+  background: #efe6ff;
+}
+.art.moon {
+  background: #fff4ce;
+}
+.art.heart {
+  background: #ffe3eb;
+}
+.art.music {
+  background: #d8f8ed;
+}
+.tone0 {
+  --light: #ffebf4;
+  --deep: #f6cfe4;
+}
+.tone1 {
+  --light: #fff2d9;
+  --deep: #ffdda8;
+}
+.tone2 {
+  --light: #e0f8f3;
+  --deep: #b7ebe3;
+}
+.tone3 {
+  --light: #eae5ff;
+  --deep: #d3c7ff;
+}
+.mini {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--light, #eee);
+  box-shadow: 0 0 0 2px var(--mood, transparent);
+  flex: none;
+}
+.mini.mood-normal {
+  box-shadow: none;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+.field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.field.ready {
+  border-color: var(--accent);
+}
+.field.ready kbd {
+  visibility: hidden;
+}
+.field.ready::after {
+  content: 'Enter ⏎';
+  margin-left: -44px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.menu {
+  position: absolute;
+  z-index: 9;
+  right: 4px;
+  top: 40px;
+  min-width: 208px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px #0003;
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  font-weight: 550;
+  text-align: left;
+}
+.menu button:hover {
+  background: var(--hover);
+}
+.menu .danger {
+  color: var(--danger);
+}
+.menuCode {
+  display: grid;
+  padding: 6px 10px 8px;
+  font:
+    700 14px/1.5 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  letter-spacing: 0.06em;
+}
+.menuCode small {
+  font:
+    500 11.5px/1.5 -apple-system,
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.menuCode + button {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 7px 7px;
+}
+.badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #c9234b;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ── 全体の割り付け：左 一覧 / 中央 部屋 / 右 チャット ── */
+#app {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  height: 100dvh;
+}
+#app[data-chat='1'][data-in='1'] {
+  grid-template-columns: 272px minmax(0, 1fr) 344px;
+}
+#sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 10px 12px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 4px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-decoration: none;
+}
+.logo {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.logo .ico {
+  stroke-width: 2.6;
+}
+.starters {
+  display: grid;
+  gap: 6px;
+}
+.starters .btn {
+  justify-content: flex-start;
+}
+.hint:empty {
+  display: none;
+}
+.hint {
+  font-size: 12px;
+  color: var(--danger);
+}
+#lists {
+  flex: 1;
+  min-height: 0;
+  margin: 6px -6px 0;
+  padding: 0 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#lists h2 {
+  display: flex;
+  gap: 6px;
+  padding: 12px 6px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+#lists h2 span {
+  font-weight: 500;
+}
+.none {
+  padding: 8px 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.row {
+  position: relative;
+}
+.rowMain {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 40px 6px 7px;
+  border-radius: 8px;
+  text-align: left;
+}
+.rowMain:hover,
+.row:focus-within .rowMain {
+  background: var(--hover);
+}
+/* いまいる部屋は、塗りと左の帯の2つで示す。 */
+.row.here .rowMain {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.rowText strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.rowWho {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.rowWho .mini {
+  width: 20px;
+  height: 20px;
+  padding: 1px;
+}
+.rowWho em {
+  margin-left: 2px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--muted);
+}
+.rowMain > .ico {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.num {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.live {
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.row .more {
+  position: absolute;
+  right: 2px;
+  top: 4px;
+  opacity: 0;
+}
+.row:hover .more,
+.row .more:focus-visible,
+.row .more[aria-expanded='true'] {
+  opacity: 1;
+}
+.row:hover .num,
+.row:hover .rowMain > .ico,
+.row:hover .live {
+  visibility: hidden;
+}
+/* 自分：左下に固定。名前・気分を、どの部屋にいても同じ場所で変える。 */
+#user {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.userRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.userRow .mini {
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+}
+.nameBtn {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto 1fr;
+  align-items: center;
+  gap: 0 5px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  text-align: left;
+  line-height: 1.35;
+}
+.nameBtn:hover {
+  background: var(--hover);
+}
+.nameBtn strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+}
+.nameBtn .ico {
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+}
+.userMood {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--mood) 70%, var(--ink));
+}
+.nameEdit {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1.5px solid var(--accent);
+  background: var(--surface);
+  outline: 0;
+  font-weight: 600;
+}
+.nameNudge {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+.moodSeg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.moodSeg button {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 4px 0 3px;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.moodSeg img {
+  width: 28px;
+  height: 28px;
+}
+.moodSeg button:hover {
+  background: var(--hover);
+}
+.moodSeg [aria-checked='true'] {
+  background: color-mix(in srgb, var(--mood) 18%, var(--surface));
+  border-color: var(--mood);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* ── 中央 ── */
+#center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+}
+.home {
+  margin: auto;
+  max-width: 560px;
+  padding: 24px;
+  text-align: center;
+}
+.home img {
+  width: 112px;
+}
+.home h1 {
+  margin-top: 8px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.home p {
+  margin: 6px 0 18px;
+  color: var(--muted);
+}
+.homeActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.roomHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.roomHead .art {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.roomTitle {
+  flex: 1;
+  min-width: 0;
+}
+.roomTitle h1 {
+  font-size: 16px;
+  line-height: 1.3;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.roomTitle p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.timer .ico {
+  width: 13px;
+  height: 13px;
+}
+.desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roomTools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.roomTools .badge {
+  margin-left: 2px;
+}
+.roomBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  scrollbar-width: thin;
+}
+/* 挙手の列：誰が先に手を挙げたかを番号で出す。進行役が順番を覚えなくて済む。 */
+.queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.queue > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.queue b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11.5px;
+}
+.queue .self {
+  color: var(--accent);
+}
+.queue em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 10px;
+}
+.grid.few {
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+}
+.grid.few .card {
+  padding: 22px 10px 16px;
+}
+.grid.few .card:not(.pinned) .face {
+  width: 120px;
+  height: 120px;
+  padding: 12px;
+}
+.card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.card.me {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.card .face {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  padding: 9px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--light), var(--deep));
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 6px var(--mood);
+}
+.card.mood-normal .face {
+  box-shadow: none;
+}
+.cameraSlot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  background: #0d0b13;
+}
+.cameraSlot:not([hidden]) + .face {
+  visibility: hidden;
+}
+.cardMeta {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  max-width: 100%;
+}
+.nm {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.moodChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--mood) 65%, var(--ink));
+}
+.moodChip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mood);
+}
+.card.raised {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.queueNo {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.reaction {
+  position: absolute;
+  left: calc(50% + 22px);
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50% 50% 50% 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 22px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 4px 12px #0002;
+}
+.reaction.go {
+  animation: pop 6s ease-out forwards;
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(30%) scale(0.3);
+  }
+  5% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  10%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20%) scale(0.9);
+  }
+}
+.pinBtn {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+  opacity: 0;
+}
+.pinBtn .ico {
+  width: 16px;
+  height: 16px;
+}
+.card:hover .pinBtn,
+.pinBtn:focus-visible,
+.pinBtn[aria-pressed='true'] {
+  opacity: 1;
+}
+.pinBtn:hover {
+  background: var(--hover);
+}
+.pinBtn[aria-pressed='true'] {
+  color: var(--accent);
+}
+.card.pinned {
+  grid-column: span 2;
+  grid-row: span 2;
+  align-content: center;
+}
+.card.pinned .face {
+  width: 180px;
+  height: 180px;
+  padding: 16px;
+}
+.card.pinned .nm {
+  font-size: 16px;
+}
+.inviteCard {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--muted) 50%, transparent);
+  text-align: center;
+}
+.inviteCard p {
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.roomBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  flex: none;
+}
+/* リアクションは開かずに押せる。6つ並べても1行に収まり、選ぶ前の1クリックが消える。 */
+.reactRow {
+  display: flex;
+  gap: 2px;
+  padding: 0 4px;
+  border-left: 1px solid var(--line);
+}
+.reactRow button {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 20px;
+  transition: transform 0.1s;
+}
+.reactRow button:hover {
+  background: var(--hover);
+  transform: scale(1.18);
+}
+.reactRow button:active {
+  transform: scale(0.9);
+}
+.device {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.device .ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── 右：チャット ── */
+#chatPane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100dvh;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+.chatHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.chatHead h2 {
+  font-size: 14px;
+}
+#messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 14px 12px;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.chatEmpty {
+  margin-top: 40%;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+/* 吹き出しにしない。左端をそろえて、名前→本文を縦に流し読みできるようにする。 */
+.msg {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.msg.joined {
+  margin-top: 2px;
+  padding-left: 36px;
+}
+.msg > div {
+  min-width: 0;
+}
+.msg p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.msg time {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.msg.mine p strong {
+  color: var(--accent);
+}
+.msg div > span {
+  white-space: pre-wrap;
+  font-size: 13.5px;
+}
+.newLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d93a5c;
+}
+.newLine::before,
+.newLine::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+#compose {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px 4px;
+  border-top: 1px solid var(--line);
+}
+#compose input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  outline: 0;
+}
+#compose input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+#compose .btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+.composeHint {
+  padding: 0 12px 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.composeHint kbd {
+  margin: 0 2px;
+}
+
+/* ── ダイアログ・通知 ── */
+dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px #0005;
+}
+dialog::backdrop {
+  background: #0d0c1080;
+}
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.modalHead h2 {
+  font-size: 16px;
+}
+#modalBody {
+  overflow-wrap: anywhere;
+}
+#modalBody > p {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+#modalBody label,
+#modalBody legend {
+  display: block;
+  margin: 12px 0 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+#modalBody input:not([type='radio'], [type='checkbox']) {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  outline: 0;
+}
+#modalBody input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+.optional {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.choices {
+  display: flex;
+  gap: 8px;
+}
+#modalBody .choice {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+}
+.choice:has(:checked) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+#modalBody .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-weight: 500;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.fine {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.fine .ico {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin-top: 12px;
+  font-size: 13.5px;
+}
+.keys kbd {
+  margin: 0;
+  display: inline-block;
+  white-space: nowrap;
+}
+#modalWarn {
+  min-height: 20px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.modalActions .btn {
+  min-width: 92px;
+}
+#toasts {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: 68px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  min-height: 40px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13.5px;
+  box-shadow: 0 10px 30px #0004;
+  pointer-events: auto;
+}
+.toast span {
+  padding-right: 6px;
+  overflow-wrap: anywhere;
+}
+.toast button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 18%, transparent);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+#offline {
+  position: fixed;
+  z-index: 40;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: #b4233f;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 1020px) {
+  #app,
+  #app[data-chat='1'][data-in='1'] {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+  #chatPane {
+    position: fixed;
+    z-index: 12;
+    right: 0;
+    top: 0;
+    width: min(344px, 100%);
+    box-shadow: -12px 0 40px #0003;
+  }
+  .device span {
+    display: none;
+  }
+}
+
+/* ── スマートフォン：一覧 → 部屋 の2画面。気分は下段に常設。 ── */
+@media (max-width: 760px) {
+  kbd,
+  .field.ready::after {
+    display: none;
+  }
+  .mobileOnly {
+    display: revert !important;
+  }
+  .btn.mobileOnly {
+    display: inline-flex !important;
+  }
+  .tabs.mobileOnly {
+    display: grid !important;
+  }
+  .mobileOnly[hidden] {
+    display: none !important;
+  }
+  #app,
+  #app[data-chat='1'][data-in='1'] {
+    display: block;
+  }
+  #app[data-in='1'] #sidebar,
+  #app[data-in='0'] #center {
+    display: none;
+  }
+  #sidebar {
+    height: 100dvh;
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+    border: 0;
+  }
+  .btn {
+    height: 44px;
+    font-size: 14.5px;
+  }
+  .field {
+    height: 44px;
+  }
+  .field input {
+    font-size: 16px;
+  }
+  .rowMain {
+    min-height: 56px;
+    padding-right: 48px;
+  }
+  .rowText strong {
+    font-size: 15px;
+  }
+  .art {
+    width: 36px;
+    height: 36px;
+  }
+  .row .more {
+    opacity: 1;
+    width: 44px;
+    height: 44px;
+    top: 6px;
+  }
+  .row .num,
+  .row .live,
+  .rowMain > .ico {
+    visibility: visible !important;
+    margin-right: 4px;
+  }
+  .moodSeg button {
+    min-height: 52px;
+    font-size: 11px;
+  }
+  .moodSeg img {
+    width: 30px;
+    height: 30px;
+  }
+  .nameBtn {
+    min-height: 44px;
+  }
+  .iconBtn {
+    width: 44px;
+    height: 44px;
+  }
+  .roomHead {
+    height: 56px;
+    gap: 8px;
+    padding: 0 4px 0 8px;
+  }
+  .roomHead .art,
+  #chatToggle,
+  .desc,
+  #inviteBtn span {
+    display: none;
+  }
+  #inviteBtn {
+    width: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #leaveTop {
+    height: 44px;
+    padding: 0 10px;
+  }
+  .brand {
+    height: 44px;
+  }
+  #modalBody .check {
+    min-height: 44px;
+  }
+  .roomTools {
+    gap: 0;
+  }
+  .tabs {
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .tabs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  .tabs [aria-selected='true'] {
+    color: var(--ink);
+    border-bottom-color: var(--accent);
+  }
+  .roomBody {
+    padding: 10px;
+  }
+  .grid,
+  .grid.few {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .card,
+  .grid.few .card {
+    padding: 12px 4px 8px;
+    gap: 6px;
+  }
+  .card .face,
+  .grid.few .card:not(.pinned) .face {
+    width: 68px;
+    height: 68px;
+    padding: 6px;
+  }
+  .card.pinned .face {
+    width: 132px;
+    height: 132px;
+  }
+  .pinBtn {
+    opacity: 0.7;
+    width: 44px;
+    height: 44px;
+    top: -4px;
+    right: -4px;
+    place-items: start end;
+    padding: 10px;
+  }
+  .reaction {
+    left: calc(50% + 10px);
+    top: 4px;
+    width: 34px;
+    height: 34px;
+    font-size: 19px;
+  }
+  .queue em {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .roomBar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+  }
+  .barMood {
+    display: block !important;
+    flex-basis: 100%;
+  }
+  .barMood .moodSeg {
+    margin: 0;
+  }
+  #leave,
+  .device {
+    display: none;
+  }
+  #handBtn {
+    padding: 0 12px;
+  }
+  .reactRow {
+    flex: 1;
+    justify-content: space-between;
+    padding: 0 0 0 6px;
+  }
+  .reactRow button {
+    flex: 1;
+    height: 44px;
+    font-size: 24px;
+  }
+  #app[data-chat='1'] .roomBody {
+    visibility: hidden;
+  }
+  #chatPane {
+    position: fixed;
+    z-index: 5;
+    left: 0;
+    right: 0;
+    top: var(--chat-top, 100px);
+    bottom: var(--chat-bottom, 120px);
+    width: auto;
+    height: auto;
+    border: 0;
+    box-shadow: none;
+  }
+  .chatHead,
+  .composeHint {
+    display: none;
+  }
+  #compose {
+    padding-bottom: 10px;
+  }
+  #compose input {
+    height: 44px;
+    font-size: 16px;
+  }
+  #compose .btn {
+    width: 44px;
+    height: 44px;
+  }
+  dialog {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+    border-width: 1px 0 0;
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  #modalBody input:not([type='radio'], [type='checkbox']) {
+    height: 46px;
+    font-size: 16px;
+  }
+  #modalBody .choice {
+    width: 46px;
+    height: 46px;
+  }
+  .modalActions .btn {
+    flex: 1;
+  }
+  #toasts {
+    bottom: auto;
+    top: 62px;
+  }
+  /* 3列のカードは狭いので、リアクションは右上のピンに重ならない位置と大きさにする。 */
+  .reaction {
+    left: calc(50% + 6px);
+    top: 6px;
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  .card.pinned .reaction {
+    left: calc(50% + 22px);
+    width: 38px;
+    height: 38px;
+    font-size: 22px;
+  }
+  .toast button {
+    height: 44px;
+    padding: 0 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reaction.go {
+    opacity: 1;
+    animation: none;
+  }
+}

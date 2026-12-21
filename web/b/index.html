@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Emotional Meet — 案B Circle</title>
+    <link rel="icon" href="/muse-normal.svg" />
+    <link rel="stylesheet" href="/b/style.css" />
+    <script defer src="/proposal-core.js"></script>
+    <script defer src="/b/app.js"></script>
+  </head>
+  <body data-air="normal">
+    <div id="offline" role="alert" hidden>
+      サーバーに接続できません。再接続しています…
+    </div>
+
+    <!-- ロビー：まず自分の気分、次に部屋の空気。操作は親指の届く下端に固定。 -->
+    <div id="lobby" class="view">
+      <header class="top">
+        <a class="brand" href="/b/"
+          ><span class="logo" data-icon="wave"></span>Emotional Meet</a
+        >
+      </header>
+      <main class="column">
+        <section class="checkin" aria-labelledby="checkinTitle">
+          <button type="button" id="me" class="selfCard">
+            <span class="selfFace"></span>
+            <span class="selfText"
+              ><small>こんにちは</small
+              ><strong><span id="selfName"></span><i data-icon="edit"></i></strong
+            ></span>
+          </button>
+          <div class="checkinBody">
+            <h1 id="checkinTitle">いまの気分は？</h1>
+            <div
+              class="moods"
+              id="lobbyMoods"
+              role="radiogroup"
+              aria-labelledby="checkinTitle"
+            ></div>
+            <p class="fine">
+              選んだ気分は、入室するとアバターの表情でみんなに伝わります。
+            </p>
+          </div>
+        </section>
+        <section aria-labelledby="roomsTitle">
+          <div class="secHead">
+            <h2 id="roomsTitle">ひらいている部屋 <span id="count">0</span></h2>
+            <label class="search"
+              ><i data-icon="search"></i
+              ><input
+                id="query"
+                type="search"
+                placeholder="部屋を検索"
+                aria-label="部屋を検索"
+            /></label>
+          </div>
+          <div id="roomList" class="cards"></div>
+        </section>
+        <section id="recent"></section>
+      </main>
+      <nav class="actionBar" aria-label="会議を始める">
+        <button type="button" id="create" class="btn primary">
+          <i data-icon="plus"></i>会議を作成
+        </button>
+        <button type="button" id="join" class="btn soft">
+          <i data-icon="link"></i>コードで参加
+        </button>
+      </nav>
+    </div>
+
+    <div id="meet" class="view" hidden></div>
+
+    <dialog id="modal">
+      <form method="dialog">
+        <span class="grab" aria-hidden="true"></span>
+        <div class="modalHead">
+          <h2 id="modalTitle"></h2>
+          <button type="button" id="modalClose" class="iconBtn" aria-label="閉じる">
+            <i data-icon="x"></i>
+          </button>
+        </div>
+        <div id="modalBody"></div>
+        <p id="modalWarn" role="alert"></p>
+        <div class="modalActions">
+          <button type="button" id="modalCancel" class="btn soft">
+            キャンセル
+          </button>
+          <button id="modalSubmit" class="btn primary"></button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toasts" aria-live="polite"></div>
+  </body>
+</html>
