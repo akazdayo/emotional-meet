@@ -565,7 +565,9 @@ export async function bootDebugInspector(options = {}) {
     return engine.getSnapshot(ts);
   }
 
+  let swapGeneration = 0;
   async function initOrSwapEngine(mode, engineConfig) {
+    const generation = ++swapGeneration;
     const previousEngine = engine;
     unsubscribe?.();
     unsubscribe = null;
@@ -585,8 +587,14 @@ export async function bootDebugInspector(options = {}) {
       ? createWorkerAtmosphereEngine(engineConfig, wasmBytes)
       : createAtmosphereEngine(engineConfig, wasmBytes);
 
-    await nextEngine.init();
-    if (disposed) {
+    try {
+      await nextEngine.init();
+    } catch (error) {
+      nextEngine.dispose();
+      if (disposed || generation !== swapGeneration) return;
+      throw error;
+    }
+    if (disposed || generation !== swapGeneration) {
       nextEngine.dispose();
       return;
     }
@@ -603,6 +611,7 @@ export async function bootDebugInspector(options = {}) {
 
     unsubscribe = engine.subscribe(snapshot => renderSnapshot(snapshot));
     const initial = await readFreshSnapshot(0);
+    if (disposed || generation !== swapGeneration) return;
     if (initial) renderSnapshot(initial);
     updateConfigStatusLine(engineConfig);
   }
@@ -1028,7 +1037,7 @@ export async function bootDebugInspector(options = {}) {
             }
             for (let i = 0; i < FRAME_SAMPLES; i++) {
               seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-              spikeFrame[i] = (seed & 1) === 0 ? 1.0 : -1.0;
+              spikeFrame[i] = (seed >>> 31) === 0 ? 1.0 : -1.0;
             }
             const ts = monotonicTs(baseTs + nextFrame * FRAME_DURATION_MS);
             engine.pushPcm16k(PEER_ID, spikeFrame, ts);
