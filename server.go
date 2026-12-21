@@ -20,7 +20,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-//go:embed web/*
+//go:embed web/* emotional-vc/dist/* emotional-vc/demo/*
 var assets embed.FS
 
 type room struct {
@@ -50,6 +50,7 @@ type lobby struct {
 	db       *sql.DB
 	members  map[string]map[string]guest
 	sessions map[string]*meeting
+	audio    map[string]*audioRoom
 }
 
 func (l *lobby) list(c fiber.Ctx) error {
@@ -137,6 +138,7 @@ func (l *lobby) change(c fiber.Ctx) error {
 		}
 		delete(l.members, id)
 		delete(l.sessions, id)
+		delete(l.audio, id)
 		return c.SendStatus(204)
 	}
 	roomID := r.ID
@@ -194,10 +196,12 @@ func (l *lobby) app() *fiber.App {
 		"/style.css":       "style.css",
 		"/sky.svg":         "sky.svg",
 		"/icons.svg":       "icons.svg",
-		"/muse-normal.svg": "muse-normal.svg",
-		"/muse-happy.svg":  "muse-happy.svg",
-		"/muse-angry.svg":  "muse-angry.svg",
-		"/muse-sad.svg":    "muse-sad.svg",
+		"/muse-normal.svg":  "muse-normal.svg",
+		"/muse-happy.svg":   "muse-happy.svg",
+		"/muse-angry.svg":   "muse-angry.svg",
+		"/muse-sad.svg":     "muse-sad.svg",
+		"/audio-adapter.js": "audio-adapter.js",
+		"/atmosphere-ui.js": "atmosphere-ui.js",
 	} {
 		data, err := assets.ReadFile("web/" + file)
 		if err != nil {
@@ -216,6 +220,7 @@ func (l *lobby) app() *fiber.App {
 	app.Post("/api/rooms", l.create)
 	app.Delete("/api/rooms/:id", l.change)
 	app.Post("/api/rooms/:id/session", l.session)
+	l.registerEmotionalVC(app)
 	app.Post("/api/rooms/:id/:action", l.change)
 	return app
 }

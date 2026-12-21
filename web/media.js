@@ -112,8 +112,14 @@ export function startMedia(room, id, ticket, icon, notify) {
         const node = new AudioWorkletNode(audio, 'microphone')
         const source = audio.createMediaStreamSource(stream)
         source.connect(node).connect(audio.destination)
-        node.port.onmessage = (e) =>
+        node.port.onmessage = (e) => {
           publish(kind, new Uint8Array(e.data.buffer))
+          window.dispatchEvent(
+            new CustomEvent('emeet:moq-audio', {
+              detail: { peerId: id, samples: e.data, sampleRate: audio.sampleRate },
+            }),
+          )
+        }
         d.cleanup = () => {
           node.port.close()
           source.disconnect()
@@ -185,23 +191,28 @@ export function startMedia(room, id, ticket, icon, notify) {
       }
       image.close()
       if (peer.left) return
-    } else if (audio.state === 'running') {
+    } else {
       if (bytes.length !== 8192) return
-      const source = audio.createBufferSource()
-      source.buffer = audio.createBuffer(1, 2048, 48000)
-      source.buffer.copyToChannel(
-        new Float32Array(bytes.slice().buffer),
-        0,
+      const pcm48k = new Float32Array(bytes.slice().buffer)
+      window.dispatchEvent(
+        new CustomEvent('emeet:moq-audio', {
+          detail: { peerId: peer.id, samples: pcm48k, sampleRate: 48000 },
+        }),
       )
-      source.connect(audio.destination)
-      if (
-        !peer.next ||
-        peer.next < audio.currentTime ||
-        peer.next > audio.currentTime + 0.3
-      )
-        peer.next = audio.currentTime + 0.06
-      source.start(peer.next)
-      peer.next += source.buffer.duration
+      if (audio.state === 'running') {
+        const source = audio.createBufferSource()
+        source.buffer = audio.createBuffer(1, 2048, 48000)
+        source.buffer.copyToChannel(pcm48k, 0)
+        source.connect(audio.destination)
+        if (
+          !peer.next ||
+          peer.next < audio.currentTime ||
+          peer.next > audio.currentTime + 0.3
+        )
+          peer.next = audio.currentTime + 0.06
+        source.start(peer.next)
+        peer.next += source.buffer.duration
+      }
     }
     if (!peer[kind]) show(peer, kind, true)
     clearTimeout(peer[kind])

@@ -5,13 +5,22 @@
   <title>Emotional Meet</title>
   <link rel="stylesheet" href="/style.css" />
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/atmosphere-ui.js"></script>
   <header>
     <div class="wrap row">
       <a href="#" class="brand"><span data-icon="wave"></span>Emotional Meet</a>
-      <button id="profile">
-        <span class="avatar"></span><span id="username"></span
-        ><i data-icon="down"></i>
-      </button>
+      <div class="headerRight">
+        <a
+          href="/debug"
+          class="debugLink"
+          title="単体話者・生パラメータ検証ページ（EmotionalVC WASM Debug）"
+          >音声デバッグ</a
+        >
+        <button id="profile">
+          <span class="avatar"></span><span id="username"></span
+          ><i data-icon="down"></i>
+        </button>
+      </div>
     </div>
   </header>
   <main class="wrap">
