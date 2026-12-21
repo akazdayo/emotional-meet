@@ -29,6 +29,9 @@ func (l *lobby) participants(code string) []guest {
 	result := []guest{}
 	for id, g := range l.members[code] {
 		if time.Since(g.seen) > 45*time.Second {
+			if g.disconnect != nil {
+				g.disconnect()
+			}
 			delete(l.members[code], id)
 			continue
 		}
@@ -68,6 +71,11 @@ func (l *lobby) session(c fiber.Ctx) error {
 	}
 	s := l.sessions[code]
 	switch in.Action {
+	case "media":
+		g.ticket = rand.Text()
+		g.expires = time.Now().Add(15 * time.Second)
+		l.members[code][g.ID] = g
+		return c.JSON(fiber.Map{"ticket": g.ticket})
 	case "chat":
 		text := strings.TrimSpace(in.Text)
 		if text == "" || utf8.RuneCountInString(text) > 500 {

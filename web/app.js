@@ -1,6 +1,9 @@
-'use strict'
+import { startMedia } from './media.js'
+let media
 const $ = (selector) => document.querySelector(selector)
 const paths = {
+  camera: 'M3 5h12v14H3z M15 10l7-4v12l-7-4',
+  mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6',
   cameraOff:
     'M2 2l20 20M7 5h7q2 0 2 2v6m0-3 6-4v12l-3-2M3 6q-1 0-1 2v9q0 2 2 2h10q2 0 2-2',
   mute: 'M3 3l18 18M9 5a3 3 0 0 1 6 0v6m-6-2v2a3 3 0 0 0 4 3M5 10v1a7 7 0 0 0 11 6m3-6v-1M12 18v4m-4 0h8',
@@ -198,8 +201,9 @@ function openMeeting(r) {
  </aside>
  </div>
  <div class="dock">
- <button disabled title="音声通信は未接続です" aria-label="音声通信は未接続です">${icon('mute')}<span>音声<span class="deviceStatus">未接続</span></span></button>
- <button id="camera" disabled title="カメラ共有は未接続です" aria-label="カメラ共有は未接続です">${icon('cameraOff')}<span>カメラ<span class="deviceStatus">未接続</span></span></button>
+ <button id="mic" disabled></button>
+ <button id="camera" disabled></button>
+ <button id="listen" hidden>音声を再生</button>
  <button data-panel="roster">${icon('users')}<span>参加者 <b id="total"></b></span></button>
  <button data-panel="chat">${icon('chat')}チャット</button>
  <button id="hand">${icon('hand')}挙手</button>
@@ -218,6 +222,7 @@ function openMeeting(r) {
     field.focus()
   }
   togglePanel(panel)
+  media = startMedia(r.id, id, () => api('/' + r.id + '/session', {id, action:'media'}), icon, notify)
 }
 function togglePanel(next) {
   panel = next
@@ -318,13 +323,14 @@ function drawPeople() {
     members
       .map(
         (m) =>
-          `<div class="member"><span class="mini tone${parseInt(m.id.slice(0, 4), 16) % 4}">${mascot(m)}</span><strong>${label(m)}</strong>${m.raised ? '✋' : ''}${escapeText(m.reaction)}${icon('mute')}${icon('cameraOff')}</div>`,
+          `<div class="member" data-peer="${m.id}"><span class="mini tone${parseInt(m.id.slice(0, 4), 16) % 4}">${mascot(m)}</span><strong>${label(m)}</strong>${m.raised ? '✋' : ''}${escapeText(m.reaction)}${icon('mute')}${icon('cameraOff')}</div>`,
       )
       .join('') +
     `<button class="copy">${icon('link')}招待リンクをコピー</button>` +
     (localStorage.getItem(ownerKey(activeRoom))
       ? '<button id="deleteMeeting" class="danger">会議を削除</button>'
       : '')
+  media?.sync(members)
 }
 function drawChat() {
   const log = $('#messages')
@@ -412,6 +418,8 @@ document.addEventListener('click', (e) => {
   }
 })
 function leave() {
+  media?.close()
+  media = null
   if (current)
     api('/' + current + '/leave', { id }, 'POST', true).catch(() => {})
   activeRoom = ''

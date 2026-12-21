@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -9,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"log"
+	"net/http"
 	"os"
 	"strings"
 	"sync"
@@ -29,14 +31,18 @@ type room struct {
 }
 
 type guest struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Raised   bool   `json:"raised"`
-	Reaction string `json:"reaction"`
-	Mood     string `json:"mood"`
-	key      string
-	until    time.Time
-	seen     time.Time
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Raised     bool   `json:"raised"`
+	Reaction   string `json:"reaction"`
+	Mood       string `json:"mood"`
+	key        string
+	until      time.Time
+	seen       time.Time
+	media      context.Context
+	disconnect context.CancelFunc
+	ticket     string
+	expires    time.Time
 }
 
 type lobby struct {
@@ -124,6 +130,11 @@ func (l *lobby) change(c fiber.Ctx) error {
 		if n == 0 {
 			return fiber.ErrNotFound
 		}
+		for _, g := range l.members[id] {
+			if g.disconnect != nil {
+				g.disconnect()
+			}
+		}
 		delete(l.members, id)
 		delete(l.sessions, id)
 		return c.SendStatus(204)
@@ -143,6 +154,9 @@ func (l *lobby) change(c fiber.Ctx) error {
 		return fiber.ErrForbidden
 	}
 	if c.Params("action") == "leave" {
+		if prev.disconnect != nil {
+			prev.disconnect()
+		}
 		delete(l.members[roomID], g.ID)
 		l.participants(roomID)
 	} else if c.Params("action") == "join" && g.Name != "" && utf8.RuneCountInString(g.Name) <= 20 {
@@ -156,6 +170,10 @@ func (l *lobby) change(c fiber.Ctx) error {
 			g.Mood = "normal"
 		}
 		g.key = strings.Clone(c.Get("X-Meet-Key"))
+		g.media, g.disconnect, g.ticket, g.expires = prev.media, prev.disconnect, prev.ticket, prev.expires
+		if g.media == nil {
+			g.media, g.disconnect = context.WithCancel(context.Background())
+		}
 		g.seen = time.Now()
 		l.members[roomID][g.ID] = g
 		return c.JSON(r)
@@ -169,6 +187,9 @@ func (l *lobby) app() *fiber.App {
 	app := fiber.New()
 	for route, file := range map[string]string{
 		"/":                "index.html",
+		"/media.js":        "media.js",
+		"/moq.js":          "moq.js",
+		"/mic.js":          "mic.js",
 		"/app.js":          "app.js",
 		"/style.css":       "style.css",
 		"/sky.svg":         "sky.svg",
@@ -209,7 +230,9 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:3000"
 	}
-	if err := l.app().Listen(addr); err != nil {
+	server := http.Server{Addr: addr, Handler: l.handler(), ReadHeaderTimeout: 5 * time.Second}
+	log.Printf("listening on %s", addr)
+	if err := server.ListenAndServe(); err != nil {
 		l.db.Close()
 		log.Fatal(err)
 	}

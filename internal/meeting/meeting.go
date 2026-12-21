@@ -1,6 +1,7 @@
 package meeting
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -86,6 +87,8 @@ func (m *meetings) join(w http.ResponseWriter, r *http.Request) {
 		TrackMux:   rm.tracks,
 		QUICConfig: &quic.Config{KeepAlivePeriod: 10 * time.Second},
 		Handler: moqt.HandleFunc(func(s *moqt.Session) {
+			stop := context.AfterFunc(r.Context(), func() { s.CloseWithError(moqt.NoError, "membership ended") })
+			defer stop()
 			// Only expose the path reserved by this connection.
 			rm.tracks.PublishFunc(s.Context(), moqt.BroadcastPath("/"+id), func(out *moqt.TrackWriter) { relay(s, out) })
 			m.mu.Lock()
