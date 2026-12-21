@@ -143,7 +143,8 @@ const moods = [
   { key: 'sad', label: '悲しい' },
 ]
 const moodMap = Object.fromEntries(moods.map((m) => [m.key, m]))
-let myMood = 'normal'
+let myMood = 'normal',
+  manualMoodUntil = 0
 function mascot(m) {
   const animal = parseInt(m.id.slice(0, 4), 16) % 4
   const ears = [
@@ -171,6 +172,7 @@ function openMeeting(r) {
   panel = matchMedia('(max-width: 860px)').matches ? '' : 'roster'
   pinned = lastRead = ''
   myMood = 'normal'
+  manualMoodUntil = 0
   state = null
   started = 0
   document.body.classList.add('meeting')
@@ -413,6 +415,7 @@ document.addEventListener('click', (e) => {
   }
   if (b.closest('#museMenu') && b.dataset.mood && moodMap[b.dataset.mood]) {
     myMood = b.dataset.mood
+    manualMoodUntil = performance.now() + 8000
     drawMuse()
     museMenu.hidden = true
     museToggle?.setAttribute('aria-expanded', 'false')
@@ -452,6 +455,7 @@ function leave() {
     api('/' + current + '/leave', { id }, 'POST', true).catch(() => {})
   activeRoom = ''
   myMood = 'normal'
+  manualMoodUntil = 0
   document.body.classList.remove('meeting')
   $('#inside').innerHTML = ''
   $('#inside').hidden = true
@@ -707,7 +711,13 @@ window.emotionalMeetBridge = {
     }
   },
   setAutoMood(nextMood) {
-    if (!activeRoom || !moodMap[nextMood] || myMood === nextMood) return false
+    if (
+      !activeRoom ||
+      !moodMap[nextMood] ||
+      myMood === nextMood ||
+      performance.now() < manualMoodUntil
+    )
+      return false
     myMood = nextMood
     drawMuse()
     void updateSession({ action: 'mood', text: myMood })
