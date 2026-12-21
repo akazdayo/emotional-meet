@@ -375,7 +375,9 @@ async function mountMeetingAtmosphere({ room, peerId }) {
           const cal =
             p.calibration.status === 'calibrated'
               ? '補正完了'
-              : `学習 ${Math.floor(p.calibration.progress * 100)}%`
+              : p.calibration.voicedDurationMs > 0
+                ? `学習 ${Math.floor(p.calibration.progress * 100)}%`
+                : '未発話（待機）'
           const f0 = p.prosody.pitchHz ? `${Math.round(p.prosody.pitchHz)}Hz` : '—'
           const v = (p.emotion.valence >= 0 ? '+' : '') + p.emotion.valence.toFixed(2)
           return `<div class="atmoPeerRow ${p.isSpeaking ? 'active' : ''}">

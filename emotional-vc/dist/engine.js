@@ -152,7 +152,9 @@ export function createEngineSession(config, bytes, transport) {
         clearTimeout(refresh);
         refresh = undefined;
         // Capture the slot identities before awaiting the FIFO barrier.
-        const members = Array.from(peers.values(), ({ slot, peerId, role, displayName }) => ({ slot, peerId, role, displayName }));
+        const members = Array.from(peers.values(), p => ({
+            slot: p.slot, peerId: p.peerId, role: p.role, displayName: p.displayName, ref: p, everVoiced: p.everVoiced,
+        }));
         const result = await ready().snapshot(timestampMs);
         if (disposed)
             throw failure ?? new Error("Engine disposed");
@@ -202,7 +204,7 @@ export function createEngineSession(config, bytes, transport) {
             if (slot >= 32)
                 throw new RangeError("Maximum 32 peers");
             wasm.register_peer(slot);
-            peers.set(options.peerId, { ...options, slot, pending: new Float32Array(samples), used: 0 });
+            peers.set(options.peerId, { ...options, slot, pending: new Float32Array(samples), used: 0, everVoiced: false });
             changed();
         },
         unregisterPeer(id) {
@@ -278,9 +280,12 @@ export function createEngineSession(config, bytes, transport) {
         resetCalibration(id) {
             bridge?.reset(id);
             ready().reset_calibration(id === undefined ? 32 : peer(id).slot);
-            for (const p of peers.values())
+            for (const p of peers.values()) {
                 if (id === undefined || id === p.peerId)
                     p.used = 0;
+                if (id === undefined)
+                    p.everVoiced = false;
+            }
             changed();
         },
         getSnapshot(timestampMs = latest ?? 0) {
@@ -327,13 +332,25 @@ export function createEngineSession(config, bytes, transport) {
     return Object.assign(engine, { syncSnapshot });
 }
 function decode({ data: d, wasmFrameProcessTimeUs, wasmInferenceTimeUs }, timestampMs, members) {
-    const states = Array.from(members, p => readPeer(d, p));
-    const progress = states.reduce((v, p) => v + p.calibration.progress, 0) / (states.length || 1);
+    const memberList = Array.from(members);
+    const states = memberList.map(m => {
+        const s = readPeer(d, m);
+        if (s.calibration.progress > 0) {
+            m.everVoiced = true;
+            if (m.ref)
+                m.ref.everVoiced = true;
+        }
+        return s;
+    });
+    const vocal = states.filter((s, idx) => s.calibration.progress > 0 || Boolean(memberList[idx]?.everVoiced));
+    const progress = vocal.length > 0
+        ? vocal.reduce((v, p) => v + p.calibration.progress, 0) / vocal.length
+        : 0;
     return {
         timestampMs, peerCount: states.length, activeSpeakerCount: states.filter(p => p.isSpeaking).length,
         roomCalibration: {
             progress, status: status(progress),
-            allCalibrated: states.length > 0 && states.every(p => p.calibration.status === "calibrated"),
+            allCalibrated: vocal.length > 0 && vocal.every(p => p.calibration.status === "calibrated"),
         },
         atmosphere: {
             valence: d[0], arousal: d[1], tension: d[2], forcedHarmony: d[3], awkwardSilence: d[4],

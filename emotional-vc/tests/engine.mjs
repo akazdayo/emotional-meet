@@ -354,3 +354,30 @@ test('a blocked custom CED worker leaves WASM audio processing available',async 
   e.pushPcm16k('a',tone,1000);
   assert.ok(e.getSnapshot().peers[0].calibration.voicedDurationMs>0);
 });
+
+test('silent registered peers do not block room calibration or reset mood',async()=>{
+  const e=await setup({calibration:{targetVoicedMs:400}});
+  e.registerPeer({peerId:'lurker1',role:'remote'});
+  e.registerPeer({peerId:'lurker2',role:'remote'});
+  e.registerPeer({peerId:'lurker3',role:'remote'});
+  const silence=new Float32Array(320);
+  for(let i=0;i<5;i++) e.pushPcm16k('lurker1',silence,20*(i+1));
+  assert.equal(e.getSnapshot().roomCalibration.status,'uncalibrated');
+  assert.equal(e.getSnapshot().roomCalibration.allCalibrated,false);
+
+  // 'a' speaks 25 x 20ms = 500ms (>= 400ms target) while 3 other registered peers stay silent.
+  for(let i=0;i<25;i++) e.pushPcm16k('a',tone.subarray(i*320,(i+1)*320),100+20*(i+1));
+  const calibrated=e.getSnapshot(600);
+  assert.equal(calibrated.roomCalibration.progress,1);
+  assert.equal(calibrated.roomCalibration.status,'calibrated');
+  assert.equal(calibrated.roomCalibration.allCalibrated,true);
+  assert.notEqual(calibrated.atmosphere.moodLabel,'calibrating');
+
+  // When lurker1 starts speaking briefly (5 x 20ms = 100ms), room mood must not reset to calibrating.
+  for(let i=0;i<5;i++) e.pushPcm16k('lurker1',tone.subarray(i*320,(i+1)*320),600+20*(i+1));
+  const joined=e.getSnapshot(700);
+  assert.notEqual(joined.atmosphere.moodLabel,'calibrating');
+  assert.equal(joined.roomCalibration.allCalibrated,false);
+  assert.ok(joined.roomCalibration.progress>0.5 && joined.roomCalibration.progress<1);
+  e.dispose();
+});
