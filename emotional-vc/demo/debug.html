@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EmotionalVC Raw Parameter Inspector (Solo Debug)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 8px;
+      padding: 0;
+      background: #ffffff;
+      color: #111111;
+      font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    h1, h2 {
+      margin: 0 0 6px 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    h1 {
+      font-size: 14px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #111111;
+      margin-bottom: 8px;
+    }
+    .bar-row, .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    fieldset {
+      margin: 0 0 8px 0;
+      padding: 6px 8px;
+      border: 1px solid #888888;
+      min-width: 0;
+    }
+    legend {
+      padding: 0 4px;
+      font-weight: 700;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    th, td {
+      border: 1px solid #bbbbbb;
+      padding: 3px 6px;
+      text-align: left;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+    th {
+      background: #efefef;
+      font-weight: 700;
+    }
+    td.num, th.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+    td.ascii {
+      white-space: pre;
+      font-size: 11px;
+    }
+    button, select, input[type="number"], input[type="file"] {
+      font: inherit;
+      color: #111111;
+      background: #f7f7f7;
+      border: 1px solid #666666;
+      padding: 2px 6px;
+    }
+    button:hover:not(:disabled) {
+      background: #e6e6e6;
+      cursor: pointer;
+    }
+    button:disabled {
+      color: #888888;
+      border-color: #bbbbbb;
+      background: #f2f2f2;
+      cursor: not-allowed;
+    }
+    input[type="number"] {
+      width: 78px;
+    }
+    progress {
+      width: 90px;
+      height: 10px;
+      vertical-align: middle;
+    }
+    .status-line {
+      padding: 3px 6px;
+      border: 1px solid #cccccc;
+      background: #fafafa;
+      margin-top: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .err-line {
+      padding: 4px 6px;
+      border: 1px solid #111111;
+      background: #fff0f0;
+      color: #990000;
+      margin-bottom: 8px;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .err-line.visible {
+      display: block;
+    }
+    pre#raw-json {
+      margin: 6px 0 0 0;
+      padding: 6px;
+      border: 1px solid #888888;
+      background: #f8f8f8;
+      max-height: 360px;
+      overflow: auto;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main id="debug-root">
+    <h1>EmotionalVC — Solo Developer Raw Parameter Inspector (peerId="self")</h1>
+    <div id="error-banner" class="err-line" role="alert"></div>
+
+    <div class="grid-2">
+      <!-- 1. Microphone & Live Input Level -->
+      <fieldset>
+        <legend>1. Microphone Input (peerId="self") &amp; Input Level Meter</legend>
+        <div class="ctrl-row">
+          <button id="btn-start-mic" type="button">Start Mic</button>
+          <button id="btn-stop-mic" type="button" disabled>Stop Mic</button>
+          <label for="mic-device-select">Device:
+            <select id="mic-device-select">
+              <option value="">Default Audio Input</option>
+            </select>
+          </label>
+          <button id="btn-refresh-devices" type="button">Refresh Devices</button>
+        </div>
+        <div class="ctrl-row">
+          <label>
+            <input id="chk-raw-mic" type="checkbox" checked>
+            Raw Mic (noiseSuppression: false, autoGainControl: false)
+          </label>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:22%">Input Meter</th>
+              <th class="num" style="width:20%">dBFS</th>
+              <th class="num" style="width:16%">Linear</th>
+              <th style="width:42%">Level [-60..0 dBFS]</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>RMS (<span id="meter-source">idle</span>)</td>
+              <td id="meter-rms-db" class="num">-100.00 dBFS</td>
+              <td id="meter-rms-lin" class="num">0.0000</td>
+              <td class="ascii"><progress id="meter-rms-bar" max="1" value="0"></progress> <span id="meter-rms-ascii">[....................]</span></td>
+            </tr>
+            <tr>
+              <td>Peak / Hold</td>
+              <td id="meter-peak-db" class="num">-100.00 dBFS</td>
+              <td id="meter-peak-lin" class="num">0.0000</td>
+              <td class="ascii"><progress id="meter-peak-bar" max="1" value="0"></progress> Hold: <span id="meter-peak-hold-db">-100.00 dBFS</span> <button id="btn-reset-peak" type="button">Clr</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div id="mic-track-info" class="status-line">Mic: stopped</div>
+      </fieldset>
+
+      <!-- 2. Local Audio File & Manual Event Injection -->
+      <fieldset>
+        <legend>2. Deterministic Audio File (16kHz Mono / 20ms Frames) &amp; Event Injection</legend>
+        <div class="ctrl-row">
+          <input id="file-audio-input" type="file" accept="audio/*">
+          <button id="btn-play-file" type="button" disabled>Stream / Replay</button>
+          <button id="btn-stop-file" type="button" disabled>Stop File</button>
+          <label>
+            <input id="chk-file-playback" type="checkbox" checked>
+            Play Audio
+          </label>
+        </div>
+        <div id="file-status" class="status-line">File: none loaded (accepts .wav/.mp3/.m4a/.ogg -> decodeAudioData -> 16kHz mono -> 320-sample pushPcm16k)</div>
+
+        <div class="ctrl-row" style="margin-top:6px">
+          <button id="btn-inject-laugh" type="button">Inject Laugh 400ms</button>
+          <button id="btn-inject-snicker" type="button">Inject Snicker 400ms</button>
+          <button id="btn-inject-sigh" type="button">Inject Sigh 400ms</button>
+          <button id="btn-inject-spike" type="button">Inject 200ms Full-Scale Noise Spike</button>
+          <button id="btn-reset-calibration" type="button">Reset Calibration</button>
+        </div>
+        <div id="inject-status" class="status-line">Events / Spike: idle</div>
+      </fieldset>
+    </div>
+
+    <!-- 3. Live Runtime Config -->
+    <fieldset>
+      <legend>3. Live Runtime Configuration (AtmosphereEngineConfig)</legend>
+      <div class="ctrl-row">
+        <label>executionMode:
+          <select id="cfg-execution-mode">
+            <option value="main" selected>main</option>
+            <option value="worker">worker</option>
+          </select>
+        </label>
+        <label>targetVoicedMs:
+          <input id="cfg-target-voiced-ms" type="number" min="200" max="60000" step="500" value="8000">
+        </label>
+        <label>logCompressionKappa:
+          <input id="cfg-log-kappa" type="number" min="0.1" max="100" step="0.5" value="9.0">
+        </label>
+        <label>attackTauMs:
+          <input id="cfg-attack-tau-ms" type="number" min="10" max="60000" step="100" value="2500">
+        </label>
+        <label>releaseTauMs:
+          <input id="cfg-release-tau-ms" type="number" min="10" max="120000" step="100" value="8000">
+        </label>
+        <label>maxSlewPerSec:
+          <input id="cfg-max-slew" type="number" min="0.01" max="10" step="0.01" value="0.18">
+        </label>
+        <button id="btn-apply-config" type="button">Apply Config</button>
+        <button id="btn-reset-config" type="button">Reset Defaults</button>
+      </div>
+      <div id="config-status" class="status-line">Engine initializing...</div>
+    </fieldset>
+
+    <div class="grid-2">
+      <!-- 4. WASM Telemetry & Calibration State -->
+      <fieldset>
+        <legend>4. WASM Telemetry &amp; Calibration State (peers[0].calibration)</legend>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42%">Parameter</th>
+              <th class="num" style="width:24%">Value</th>
+              <th style="width:34%">Detail / Progress</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>executionMode</td>
+              <td id="tel-mode" class="num">—</td>
+              <td id="tel-peers">peers=0 active=0</td>
+            </tr>
+            <tr>
+              <td>wasmFrameProcessTimeUs</td>
+              <td id="tel-frame-us" class="num">0.0000 us</td>
+              <td id="tel-frame-ms">0.0000 ms / 20ms frame</td>
+            </tr>
+            <tr>
+              <td>wasmInferenceTimeUs</td>
+              <td id="tel-infer-us" class="num">0.0000 us</td>
+              <td id="tel-infer-ms">0.0000 ms (wav2small)</td>
+            </tr>
+            <tr>
+              <td>snapshotTicks / effectiveHz</td>
+              <td id="tel-ticks" class="num">0</td>
+              <td id="tel-hz">0.00 Hz (ts=0.0 ms)</td>
+            </tr>
+            <tr>
+              <td>calibration.status</td>
+              <td id="cal-status" class="num">uncalibrated</td>
+              <td id="cal-room">allCalibrated=false</td>
+            </tr>
+            <tr>
+              <td>calibration.progress [0,1]</td>
+              <td id="cal-progress" class="num">0.0000</td>
+              <td class="ascii"><progress id="cal-progress-bar" max="1" value="0"></progress> <span id="cal-progress-ascii">[................]</span></td>
+            </tr>
+            <tr>
+              <td>calibration.voicedDurationMs</td>
+              <td id="cal-voiced-ms" class="num">0.0000 ms</td>
+              <td id="cal-weight">smoothstep w(p)=0.0000</td>
+            </tr>
+            <tr>
+              <td>calibration.baselinePitchHz</td>
+              <td id="cal-base-pitch" class="num">null</td>
+              <td>Welford online F0 mean</td>
+            </tr>
+          </tbody>
+        </table>
+      </fieldset>
+
+      <!-- 5. wav2small Neural Raw vs Calibrated -->
+      <fieldset>
+        <legend>5. wav2small Neural Emotion: Raw [0,1] vs Speaker-Calibrated [-1,1]</legend>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36%">peers[0].emotion</th>
+              <th class="num" style="width:18%">Range</th>
+              <th class="num" style="width:16%">Value</th>
+              <th style="width:30%">Meter</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>rawValence01 (uncalibrated)</td>
+              <td class="num">[0, 1]</td>
+              <td id="emo-raw-val" class="num">0.5000</td>
+              <td class="ascii"><progress id="emo-raw-val-bar" max="1" value="0.5"></progress> <span id="emo-raw-val-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>rawArousal01 (uncalibrated)</td>
+              <td class="num">[0, 1]</td>
+              <td id="emo-raw-aro" class="num">0.5000</td>
+              <td class="ascii"><progress id="emo-raw-aro-bar" max="1" value="0.5"></progress> <span id="emo-raw-aro-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>rawDominance01 (uncalibrated)</td>
+              <td class="num">[0, 1]</td>
+              <td id="emo-raw-dom" class="num">0.5000</td>
+              <td class="ascii"><progress id="emo-raw-dom-bar" max="1" value="0.5"></progress> <span id="emo-raw-dom-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>valence (calibrated)</td>
+              <td class="num">[-1, +1]</td>
+              <td id="emo-cal-val" class="num">+0.0000</td>
+              <td class="ascii"><progress id="emo-cal-val-bar" max="2" value="1"></progress> <span id="emo-cal-val-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>arousal (calibrated)</td>
+              <td class="num">[-1, +1]</td>
+              <td id="emo-cal-aro" class="num">+0.0000</td>
+              <td class="ascii"><progress id="emo-cal-aro-bar" max="2" value="1"></progress> <span id="emo-cal-aro-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>dominance (calibrated)</td>
+              <td class="num">[-1, +1]</td>
+              <td id="emo-cal-dom" class="num">+0.0000</td>
+              <td class="ascii"><progress id="emo-cal-dom-bar" max="2" value="1"></progress> <span id="emo-cal-dom-ascii"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </fieldset>
+    </div>
+
+    <div class="grid-2">
+      <!-- 6. Raw Prosody DSP & VAD -->
+      <fieldset>
+        <legend>6. Raw Prosody DSP &amp; VAD (peers[0].prosody)</legend>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:38%">Field</th>
+              <th class="num" style="width:20%">Value</th>
+              <th style="width:42%">Meter / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>isSpeaking</td>
+              <td id="pro-speaking" class="num">false</td>
+              <td>vadProbability &gt;= 0.55 &amp;&amp; pitchHz &gt; 0</td>
+            </tr>
+            <tr>
+              <td>vadProbability [0,1]</td>
+              <td id="pro-vad" class="num">0.0000</td>
+              <td class="ascii"><progress id="pro-vad-bar" max="1" value="0"></progress> <span id="pro-vad-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>pitchHz (McLeod NSDF F0)</td>
+              <td id="pro-pitch" class="num">null</td>
+              <td>62.5..500.0 Hz voiced F0</td>
+            </tr>
+            <tr>
+              <td>intonationFlatness [0,1]</td>
+              <td id="pro-flat" class="num">0.0000</td>
+              <td class="ascii"><progress id="pro-flat-bar" max="1" value="0"></progress> <span id="pro-flat-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>vocalJitter [0,1]</td>
+              <td id="pro-jitter" class="num">0.0000</td>
+              <td class="ascii"><progress id="pro-jitter-bar" max="1" value="0"></progress> <span id="pro-jitter-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>sighBreathiness [0,1]</td>
+              <td id="pro-sigh" class="num">0.0000</td>
+              <td class="ascii"><progress id="pro-sigh-bar" max="1" value="0"></progress> <span id="pro-sigh-ascii"></span></td>
+            </tr>
+            <tr>
+              <td>forcedLaughScore [0,1]</td>
+              <td id="pro-laugh" class="num">0.0000</td>
+              <td class="ascii"><progress id="pro-laugh-bar" max="1" value="0"></progress> <span id="pro-laugh-ascii"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </fieldset>
+
+      <!-- 7. Room Atmosphere: instantLogMetrics vs Smoothed atmosphere -->
+      <fieldset>
+        <legend>7. Room Atmosphere: instantLogMetrics vs Smoothed atmosphere</legend>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28%">Metric</th>
+              <th class="num" style="width:17%">Instant Log</th>
+              <th class="num" style="width:18%">Smoothed</th>
+              <th class="num" style="width:15%">Inst-Smth</th>
+              <th style="width:22%">Smoothed Bar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>moodLabel</td>
+              <td class="num">—</td>
+              <td id="atm-mood" class="num">calibrating</td>
+              <td class="num">—</td>
+              <td>categorical</td>
+            </tr>
+            <tr>
+              <td>confidence [0,1]</td>
+              <td class="num">—</td>
+              <td id="atm-conf" class="num">0.0000</td>
+              <td class="num">—</td>
+              <td class="ascii"><progress id="atm-conf-bar" max="1" value="0"></progress></td>
+            </tr>
+            <tr>
+              <td>valence [-1,1]</td>
+              <td class="num">—</td>
+              <td id="atm-val" class="num">+0.0000</td>
+              <td class="num">—</td>
+              <td class="ascii"><progress id="atm-val-bar" max="2" value="1"></progress></td>
+            </tr>
+            <tr>
+              <td>arousal [-1,1]</td>
+              <td class="num">—</td>
+              <td id="atm-aro" class="num">+0.0000</td>
+              <td class="num">—</td>
+              <td class="ascii"><progress id="atm-aro-bar" max="2" value="1"></progress></td>
+            </tr>
+            <tr>
+              <td>tension [0,1]</td>
+              <td id="inst-tension" class="num">0.0000</td>
+              <td id="atm-tension" class="num">0.0000</td>
+              <td id="diff-tension" class="num">+0.0000</td>
+              <td class="ascii"><progress id="atm-tension-bar" max="1" value="0"></progress></td>
+            </tr>
+            <tr>
+              <td>forcedHarmony [0,1]</td>
+              <td id="inst-harmony" class="num">0.0000</td>
+              <td id="atm-harmony" class="num">0.0000</td>
+              <td id="diff-harmony" class="num">+0.0000</td>
+              <td class="ascii"><progress id="atm-harmony-bar" max="1" value="0"></progress></td>
+            </tr>
+            <tr>
+              <td>awkwardSilence [0,1]</td>
+              <td id="inst-silence" class="num">0.0000</td>
+              <td id="atm-silence" class="num">0.0000</td>
+              <td id="diff-silence" class="num">+0.0000</td>
+              <td class="ascii"><progress id="atm-silence-bar" max="1" value="0"></progress></td>
+            </tr>
+            <tr>
+              <td>thermalGap [0,1]</td>
+              <td class="num">—</td>
+              <td id="atm-thermal" class="num">0.0000</td>
+              <td class="num">—</td>
+              <td class="ascii"><progress id="atm-thermal-bar" max="1" value="0"></progress></td>
+            </tr>
+            <tr>
+              <td>dominanceImbalance [0,1]</td>
+              <td class="num">—</td>
+              <td id="atm-domimb" class="num">0.0000</td>
+              <td class="num">—</td>
+              <td class="ascii"><progress id="atm-domimb-bar" max="1" value="0"></progress></td>
+            </tr>
+            <tr>
+              <td>miasma [0,1]</td>
+              <td id="inst-miasma" class="num">0.0000</td>
+              <td id="atm-miasma" class="num">0.0000</td>
+              <td id="diff-miasma" class="num">+0.0000</td>
+              <td class="ascii"><progress id="atm-miasma-bar" max="1" value="0"></progress></td>
+            </tr>
+          </tbody>
+        </table>
+      </fieldset>
+    </div>
+
+    <!-- 8. Live Raw RoomAtmosphereSnapshot JSON -->
+    <fieldset>
+      <legend>8. Live Raw RoomAtmosphereSnapshot JSON</legend>
+      <div class="ctrl-row">
+        <button id="btn-freeze-json" type="button">Freeze JSON</button>
+        <button id="btn-copy-json" type="button">Copy JSON</button>
+        <span id="json-status">Live updating</span>
+      </div>
+      <pre id="raw-json">{}</pre>
+    </fieldset>
+  </main>
+
+  <script type="module" src="./debug.js"></script>
+</body>
+</html>
