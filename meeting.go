@@ -43,6 +43,7 @@ func (l *lobby) participants(code string) []guest {
 	if len(result) == 0 {
 		delete(l.sessions, code)
 		delete(l.members, code)
+		delete(l.audio, code)
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
 	return result

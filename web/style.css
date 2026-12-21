@@ -1228,3 +1228,249 @@ aside {
   pointer-events: none;
 }
 .shares:not(:empty) + .people { min-height: 0; grid-auto-rows: minmax(110px, 1fr); }
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.debugLink {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5b31ce;
+  background: #f2edff;
+  border: 1px solid #dfd5ff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.debugLink:hover {
+  background: #e6dcff;
+}
+.meeting .debugLink {
+  display: none;
+}
+.canvas {
+  flex-direction: column;
+  gap: 12px;
+}
+.atmosphereStrip {
+  flex: none;
+  min-width: 0;
+}
+.person.speaking {
+  box-shadow:
+    inset 0 0 0 3px #7045e6,
+    0 8px 22px #7045e628;
+}
+.dock #voiceToggle.voiceLive {
+  background: #ece6ff;
+  color: #582fd0;
+}
+#atmospherePanel {
+  overflow: auto;
+  padding: 16px;
+  flex: 1;
+}
+.atmoWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.atmoMoodCard {
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f6f3ff, #eee9ff);
+  border: 1px solid #dfd6ff;
+}
+.atmoMoodCard[data-tone='warm'] {
+  background: linear-gradient(145deg, #fff7eb, #ffe9cf);
+  border-color: #fbd5a8;
+}
+.atmoMoodCard[data-tone='tense'] {
+  background: linear-gradient(145deg, #fff2ee, #ffe3da);
+  border-color: #f8c1b0;
+}
+.atmoMoodCard[data-tone='awkward'] {
+  background: linear-gradient(145deg, #eef8ff, #ddf0ff);
+  border-color: #b9defc;
+}
+.atmoMoodCard[data-tone='abilene'],
+.atmoMoodCard[data-tone='miasma'] {
+  background: linear-gradient(145deg, #fdf0f7, #f5dff0);
+  border-color: #eabbe0;
+}
+.atmoEyebrow,
+.atmoCalibRow,
+.atmoMetricHead,
+.atmoSubhead,
+.atmoFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.atmoEyebrow {
+  font-size: 11px;
+  color: #5e5675;
+}
+.atmoMoodCard h3 {
+  margin: 6px 0 4px;
+  font-size: 18px;
+  color: var(--ink);
+}
+.atmoMoodCard p {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #58536b;
+}
+.atmoCalibRow {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #564c73;
+}
+.atmoBarTrack,
+.atmoTrack {
+  height: 6px;
+  border-radius: 999px;
+  background: #e6e2f2;
+  overflow: hidden;
+  position: relative;
+}
+.atmoBarTrack {
+  margin-top: 4px;
+  background: #ffffffb8;
+}
+#atmoCalibFill,
+.atmoTrack span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--purple);
+  transition:
+    width 0.16s linear,
+    margin-left 0.16s linear;
+}
+.atmoTrack.signed::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: #8c86a3;
+}
+.atmoAlert {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff1f5;
+  border: 1px solid #f7c3d2;
+  color: #9f2247;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.atmoMetrics {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.atmoMetricHead {
+  font-size: 12px;
+  margin-bottom: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.atmoMetricHead b {
+  font-size: 12px;
+}
+.atmoControls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.atmoCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.atmoCheck input {
+  width: auto;
+  padding: 0;
+  accent-color: var(--purple);
+}
+.atmoSimBtn {
+  height: 38px;
+  font-size: 12px;
+  padding: 0 12px;
+  background: #f5f1ff;
+  color: #5b31ce;
+  border: 1px solid #ddd2ff;
+}
+.atmoSimBtn[aria-pressed='true'] {
+  background: #5b31ce;
+  color: white;
+}
+.atmoSubhead {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.atmoPeersList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.atmoPeerRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #f8f7fc;
+  font-size: 12px;
+}
+.atmoPeerRow strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atmoPeerRow small {
+  font-size: 11px;
+  padding: 1px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.atmoDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c7c3d6;
+  flex: none;
+}
+.atmoPeerRow.active .atmoDot {
+  background: #22b07d;
+  box-shadow: 0 0 0 3px #22b07d30;
+}
+.atmoFooter {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.atmoFooter a {
+  color: var(--purple);
+  font-weight: 600;
+  text-decoration: none;
+}
+.atmoFooter a:hover {
+  text-decoration: underline;
+}

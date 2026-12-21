@@ -190,16 +190,20 @@ function openMeeting(r) {
  </div>
  <div class="stage">
  <div class="canvas">
+ <div class="atmosphereStrip">
+ <emotional-atmosphere id="roomAtmosphereBar" execution-mode="worker" mode="ambient-bar" log-kappa="9" calibration-ms="8000"></emotional-atmosphere>
+ </div>
  <div class="shares"></div>
  <div class="people"></div>
  </div>
  <aside hidden>
- <div class="tabs"><button data-panel="roster">参加者</button><button data-panel="chat">チャット</button><button id="collapse" aria-label="パネルを閉じる">${icon('x')}</button></div>
+ <div class="tabs"><button data-panel="roster">参加者</button><button data-panel="chat">チャット</button><button data-panel="atmosphere">空気感</button><button id="collapse" aria-label="パネルを閉じる">${icon('x')}</button></div>
  <div id="roster"></div>
  <div id="chat" hidden>
  <div id="messages" role="log"></div>
  <form id="compose"><input aria-label="メッセージ" placeholder="全員にメッセージ" maxlength="500" autocomplete="off" required><button class="primary" aria-label="送信">${icon('send')}</button></form>
  </div>
+ <div id="atmospherePanel" hidden></div>
  </aside>
  </div>
  <div class="dock">
@@ -209,6 +213,7 @@ function openMeeting(r) {
  <button id="listen" hidden>音声を再生</button>
  <button data-panel="roster">${icon('users')}<span>参加者 <b id="total"></b></span></button>
  <button data-panel="chat">${icon('chat')}チャット</button>
+ <button data-panel="atmosphere">${icon('wave')}<span>空気感 <b id="moodShort">待機</b></span></button>
  <button id="hand">${icon('hand')}挙手</button>
  <button id="react">${icon('smile')}<span>リアクション</span></button>
  <div id="picker" hidden>${reactions.map((x) => `<button>${x}</button>`).join('')}</div>
@@ -226,12 +231,19 @@ function openMeeting(r) {
   }
   togglePanel(panel)
   media = startMedia(r.id, id, () => api('/' + r.id + '/session', {id, action:'media'}), icon, notify)
+  window.dispatchEvent(
+    new CustomEvent('emeet:enter', {
+      detail: { room: r, peerId: id, meetKey: key, name },
+    }),
+  )
 }
 function togglePanel(next) {
   panel = next
   $('aside').hidden = !panel
   $('#chat').hidden = panel !== 'chat'
   $('#roster').hidden = panel !== 'roster'
+  const atmo = $('#atmospherePanel')
+  if (atmo) atmo.hidden = panel !== 'atmosphere'
   document
     .querySelectorAll('[data-panel]')
     .forEach((el) =>
@@ -362,8 +374,14 @@ async function updateSession(action = {}) {
     state = next
     started = next.started
     updateClock()
-    if (JSON.stringify(previous?.members) !== JSON.stringify(next.members))
+    if (JSON.stringify(previous?.members) !== JSON.stringify(next.members)) {
       drawPeople()
+      window.dispatchEvent(
+        new CustomEvent('emeet:roster', {
+          detail: { roomId: activeRoom, peerId: id, members: next.members },
+        }),
+      )
+    }
     if (JSON.stringify(previous?.messages) !== JSON.stringify(next.messages))
       drawChat()
     return true
@@ -421,6 +439,13 @@ document.addEventListener('click', (e) => {
   }
 })
 function leave() {
+  if (current || activeRoom) {
+    window.dispatchEvent(
+      new CustomEvent('emeet:leave', {
+        detail: { roomId: current || activeRoom },
+      }),
+    )
+  }
   media?.close()
   media = null
   if (current)
@@ -669,4 +694,35 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 profile()
+window.emotionalMeetBridge = {
+  icon,
+  notify,
+  getSession() {
+    return {
+      roomId: activeRoom,
+      peerId: id,
+      meetKey: key,
+      name,
+      myMood,
+      members: state?.members ?? [],
+    }
+  },
+  setVoiceVisual(active, unmuted) {
+    const btn = $('#voiceToggle')
+    if (!btn) return
+    btn.setAttribute('aria-pressed', String(Boolean(active && unmuted)))
+    btn.classList.toggle('voiceLive', Boolean(active && unmuted))
+    const ic = $('#voiceIcon')
+    if (ic) ic.innerHTML = icon(active && unmuted ? 'mic' : 'mute')
+    const st = $('#voiceStatus')
+    if (st) st.textContent = !active ? 'ミュート' : unmuted ? '通話中' : 'ミュート'
+  },
+  setAutoMood(nextMood) {
+    if (!activeRoom || !moodMap[nextMood] || myMood === nextMood) return false
+    myMood = nextMood
+    drawMuse()
+    void updateSession({ action: 'mood', text: myMood })
+    return true
+  },
+}
 setInterval(() => refresh(), 3000)
