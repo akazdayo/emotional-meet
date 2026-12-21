@@ -1,0 +1,58 @@
+{
+ "a-chat": {
+  "small": [],
+  "smallest": 44,
+  "total": 18
+ },
+ "a-lobby": {
+  "small": [],
+  "smallest": 44,
+  "total": 9
+ },
+ "a-meeting": {
+  "small": [],
+  "smallest": 44,
+  "total": 14
+ },
+ "b-chat": {
+  "small": [],
+  "smallest": 44,
+  "total": 19
+ },
+ "b-lobby": {
+  "small": [],
+  "smallest": 44,
+  "total": 15
+ },
+ "b-meeting": {
+  "small": [],
+  "smallest": 44,
+  "total": 17
+ },
+ "c-chat": {
+  "small": [],
+  "smallest": 44,
+  "total": 17
+ },
+ "c-lobby": {
+  "small": [],
+  "smallest": 44,
+  "total": 16
+ },
+ "c-meeting": {
+  "small": [],
+  "smallest": 44,
+  "total": 22
+ },
+ "current-meeting": {
+  "small": [
+   "primary copy 71x38",
+   "BUTTON 36x36",
+   "BUTTON 36x36",
+   "BUTTON 36x36",
+   "BUTTON 36x36"
+  ],
+  "smallest": 36,
+  "total": 12
+ }
+}
