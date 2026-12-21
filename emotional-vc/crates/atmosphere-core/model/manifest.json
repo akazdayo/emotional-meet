@@ -1,0 +1,7 @@
+{
+  "source": "audeering/wav2small",
+  "sha256": "adde5f08581f01f15b3edf8b8a15bafe7577f21dfce5ad9ba818513fb9ce6733",
+  "url": "https://huggingface.co/audeering/wav2small/resolve/main/model.safetensors",
+  "checkpointSha256": "86ccef83ce942ff34299a44684e9b69bf37021dd4b69325c0dcb3decb0df2f4d",
+  "license": "CC-BY-NC-SA-4.0"
+}
