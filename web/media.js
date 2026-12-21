@@ -1,17 +1,8 @@
-import { connect, TrackMux } from './moq.js'
+import { connect } from './moq.js'
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const canvas = () =>
   Object.assign(document.createElement('canvas'), { width: 480, height: 360 })
-
-// One independently decodable JPEG or 2048 mono Float32 samples per group.
-async function send(writer, bytes) {
-  const [group, error] = await writer.openGroup()
-  if (error) throw error
-  const failed = await group.writeFrame(bytes)
-  await group.close()
-  if (failed) throw failed
-}
 
 export function startMedia(room, id, ticket, icon, notify) {
   const audio = new AudioContext({ sampleRate: 48000 })
@@ -21,10 +12,14 @@ export function startMedia(room, id, ticket, icon, notify) {
     listen.hidden = audio.state !== 'suspended'
   }
   audio.onstatechange()
-  const writers = new Set(),
-    busy = new Set(),
-    peers = new Map()
+  const peers = new Map()
+  const shares = document.querySelector(".shares")
   const devices = {
+    screen: {
+      button: document.querySelector('#screen'),
+      label: '画面共有',
+      icons: ['screen', 'screen'],
+    },
     audio: {
       button: document.querySelector('#mic'),
       label: 'マイク',
@@ -40,19 +35,15 @@ export function startMedia(room, id, ticket, icon, notify) {
     session
 
   function publish(kind, bytes) {
-    for (const writer of writers) {
-      if (writer.trackName !== kind || busy.has(writer)) continue
-      busy.add(writer)
-      send(writer, bytes)
-        .catch(() => {
-          writers.delete(writer)
-          return writer.close()
-        })
-        .finally(() => busy.delete(writer))
-    }
+    session?.publish(kind, bytes)
   }
 
   function show(peer, kind, on) {
+    if (kind === 'screen') {
+      if (!on) peer.share.remove()
+      else if (!peer.share.isConnected) shares.append(peer.share)
+      return
+    }
     const index = kind === 'audio' ? 0 : 1
     const path = devices[kind].icons[Number(on)]
     for (const parent of [
@@ -106,8 +97,13 @@ export function startMedia(room, id, ticket, icon, notify) {
       if (!navigator.mediaDevices)
         throw Error('HTTPS または localhost が必要です')
       audio.resume().catch(() => {})
-      const stream = await navigator.mediaDevices.getUserMedia({ [kind]: true })
-      if (closed || !session) return stream.getTracks().forEach((t) => t.stop())
+      const current = session
+      if (kind === 'screen' && !navigator.mediaDevices.getDisplayMedia)
+        throw Error('このブラウザでは画面共有を利用できません')
+      const stream = kind === 'screen'
+        ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { max: 6 } }, audio: false })
+        : await navigator.mediaDevices.getUserMedia({ [kind]: true })
+      if (closed || session !== current) return stream.getTracks().forEach((t) => t.stop())
       d.stream = stream
       stream.getTracks()[0].onended = () => stop(kind)
       if (kind === 'audio') {
@@ -131,21 +127,33 @@ export function startMedia(room, id, ticket, icon, notify) {
         })
         await video.play()
         if (d.stream !== stream) return
-        const frame = canvas()
+        const sharing = kind === 'screen'
+        const frame = sharing ? peers.get(id).display : canvas()
+        let encoding = false
         const timer = setInterval(() => {
+          if (encoding || !video.videoWidth || !video.videoHeight) return
+          if (sharing) {
+            const scale = Math.min(1, 1600 / video.videoWidth, 900 / video.videoHeight)
+            const width = Math.max(1, Math.round(video.videoWidth * scale))
+            const height = Math.max(1, Math.round(video.videoHeight * scale))
+            if (frame.width !== width) frame.width = width
+            if (frame.height !== height) frame.height = height
+          }
+          encoding = true
           frame
             .getContext('2d')
             .drawImage(video, 0, 0, frame.width, frame.height)
           frame.toBlob(
             async (blob) => {
+              encoding = false
               if (!blob) return
               const bytes = new Uint8Array(await blob.arrayBuffer())
               if (stream === d.stream) publish(kind, bytes)
             },
             'image/jpeg',
-            0.65,
+            sharing ? 0.8 : 0.65,
           )
-        }, 100)
+        }, sharing ? 180 : 100)
         d.cleanup = () => {
           clearInterval(timer)
           video.srcObject = null
@@ -153,6 +161,7 @@ export function startMedia(room, id, ticket, icon, notify) {
       }
     } catch (error) {
       stop(kind)
+      if (kind === 'screen' && error.name === 'NotAllowedError') return
       if (!closed) notify(d.label + 'を開始できません。' + error.message)
     } finally {
       d.pending = false
@@ -162,11 +171,15 @@ export function startMedia(room, id, ticket, icon, notify) {
 
   async function render(peer, kind, bytes) {
     if (closed || peer.left) return
-    if (kind === 'video') {
+    if (kind !== 'audio') {
       const image = await createImageBitmap(
         new Blob([bytes], { type: 'image/jpeg' }),
       )
-      if (!peer.left) {
+      if (!peer.left && kind === 'screen') {
+        if (peer.display.width !== image.width) peer.display.width = image.width
+        if (peer.display.height !== image.height) peer.display.height = image.height
+        peer.display.getContext('2d').drawImage(image, 0, 0)
+      } else if (!peer.left) {
         peer.canvas.getContext('2d').drawImage(image, 0, 0, 480, 360)
         peer.stream ??= peer.canvas.captureStream(12)
       }
@@ -177,7 +190,7 @@ export function startMedia(room, id, ticket, icon, notify) {
       const source = audio.createBufferSource()
       source.buffer = audio.createBuffer(1, 2048, 48000)
       source.buffer.copyToChannel(
-        new Float32Array(bytes.buffer, bytes.byteOffset, 2048),
+        new Float32Array(bytes.slice().buffer),
         0,
       )
       source.connect(audio.destination)
@@ -200,30 +213,28 @@ export function startMedia(room, id, ticket, icon, notify) {
 
   async function receive(peer, kind) {
     while (!peer.left) {
-      let reader
+      let reader, request
       try {
         if (session) {
-          const [track, error] = await session.subscribe('/' + peer.id, kind)
-          if (error) throw error
-          reader = track
+          request = session.request(peer.id)
+          peer.readers.add(request)
+          const broadcast = await request.broadcast()
+          if (peer.left) return
+          reader = broadcast.track(kind).subscribe().ordered()
           peer.readers.add(reader)
           while (!peer.left) {
-            const [group, ended] = await reader.acceptGroup(
-              reader.context.done(),
-            )
-            if (ended) break
-            const failed = await group.readFrame((bytes) =>
-              render(peer, kind, bytes),
-            )
-            if (failed) break
-            await group.readFrame(() => {})
+            const frame = await reader.readFrame()
+            if (!frame) break
+            await render(peer, kind, frame.payload)
           }
         }
       } catch (error) {
         if (!peer.left) console.debug('MOQ subscription', error)
       } finally {
         peer.readers.delete(reader)
-        await reader?.close()
+        reader?.close()
+        peer.readers.delete(request)
+        request?.close()
       }
       await delay(1000)
     }
@@ -233,6 +244,8 @@ export function startMedia(room, id, ticket, icon, notify) {
     peer.left = true
     clearTimeout(peer.audio)
     clearTimeout(peer.video)
+    clearTimeout(peer.screen)
+    peer.share.remove()
     peer.stream?.getTracks().forEach((t) => t.stop())
     peer.readers.forEach((r) => r.close())
     peers.delete(peer.id)
@@ -243,20 +256,12 @@ export function startMedia(room, id, ticket, icon, notify) {
       try {
         const { ticket: token } = await ticket()
         if (closed) return
-        const mux = new TrackMux()
         const url = new URL('/moq/rooms/' + room + '/' + id, location.href)
-        url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
         url.searchParams.set('ticket', token)
-        const s = await connect(url.href, { mux, transport: 'websocket' })
+        const s = await connect(url, id)
         if (closed) return s.close()
         session = s
-        await mux.publishFunc(s.closed, '/' + id, async (writer) => {
-          writers.add(writer)
-          await writer.context.done()
-          writers.delete(writer)
-        })
-        button('audio')
-        button('video')
+        for (const kind of Object.keys(devices)) button(kind)
         await s.closed
       } catch (error) {
         console.warn('MOQ connection', error)
@@ -266,6 +271,7 @@ export function startMedia(room, id, ticket, icon, notify) {
       if (closed) return
       stop('audio')
       stop('video')
+      stop('screen')
       notify('音声・映像を再接続しています。接続後に機器をオンにしてください。')
       await delay(3000)
     }
@@ -287,14 +293,21 @@ export function startMedia(room, id, ticket, icon, notify) {
             tile: document.querySelector('[data-member="' + m.id + '"]'),
             readers: new Set(),
             canvas: canvas(),
+            display: canvas(),
+            share: document.createElement('figure'),
+            caption: document.createElement('figcaption'),
           }
+          peer.share.append(peer.display, peer.caption)
+          peer.display.onclick = () => peer.display.requestFullscreen?.().catch(() => {})
           peers.set(m.id, peer)
           if (m.id !== id) {
             receive(peer, 'audio')
             receive(peer, 'video')
+            receive(peer, 'screen')
           }
         }
         const peer = peers.get(m.id)
+        peer.caption.textContent = m.name + " の共有画面"
         for (const kind of Object.keys(devices))
           show(peer, kind, m.id === id ? !!devices[kind].stream : !!peer[kind])
       }
@@ -304,6 +317,7 @@ export function startMedia(room, id, ticket, icon, notify) {
       peers.forEach(remove)
       stop('audio')
       stop('video')
+      stop('screen')
       session?.close()
       audio.close()
     },

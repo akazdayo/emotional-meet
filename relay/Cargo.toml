@@ -1,0 +1,15 @@
+[package]
+name = "meet-relay"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+moq-net = { version = "0.22.4", features = ["async"] }
+moq-tokio = { version = "0.22.4", default-features = false, features = ["_relay"] }
+hyper = "1"
+hyper-util = { version = "0.1", features = ["tokio"] }
+anyhow = "1"
+tungstenite = "0.30"
+kuic-sock = "0.1"

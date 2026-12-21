@@ -2,6 +2,7 @@ import { startMedia } from './media.js'
 let media
 const $ = (selector) => document.querySelector(selector)
 const paths = {
+  screen: 'M2 4h20v14H2z M12 18v3 M7 21h10 M12 15V7 M8 11l4-4 4 4',
   camera: 'M3 5h12v14H3z M15 10l7-4v12l-7-4',
   mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6',
   cameraOff:
@@ -189,6 +190,7 @@ function openMeeting(r) {
  </div>
  <div class="stage">
  <div class="canvas">
+ <div class="shares"></div>
  <div class="people"></div>
  </div>
  <aside hidden>
@@ -203,6 +205,7 @@ function openMeeting(r) {
  <div class="dock">
  <button id="mic" disabled></button>
  <button id="camera" disabled></button>
+ <button id="screen" disabled></button>
  <button id="listen" hidden>音声を再生</button>
  <button data-panel="roster">${icon('users')}<span>参加者 <b id="total"></b></span></button>
  <button data-panel="chat">${icon('chat')}チャット</button>

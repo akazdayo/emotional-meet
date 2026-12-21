@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/qumo-dev/gomoqt/moqt"
+	"github.com/coder/websocket"
 )
 
 func TestLobbyMedia(t *testing.T) {
@@ -23,7 +24,21 @@ func TestLobbyMedia(t *testing.T) {
 	if err != nil || len(rooms) == 0 {
 		t.Fatal("missing sample rooms", err)
 	}
-	srv := httptest.NewServer(l.handler())
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery != "" || !strings.HasPrefix(r.URL.Path, "/rooms/") {
+			t.Error("unexpected relay URL")
+		}
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer c.CloseNow()
+		<-c.CloseRead(r.Context()).Done()
+	}))
+	defer backend.Close()
+	target, _ := url.Parse(backend.URL)
+	srv := httptest.NewServer(l.handlerWithRelay(target))
 	defer srv.Close()
 	const id = "0123456789abcdef0123456789abcdef"
 	code := rooms[0].ID
@@ -59,11 +74,11 @@ func TestLobbyMedia(t *testing.T) {
 	path := "/moq/rooms/" + code + "/" + id + "?ticket=" + token
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	s, err := (&moqt.Dialer{}).Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+path, moqt.NewTrackMux(0))
+	s, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.CloseWithError(moqt.NoError, "done")
+	defer s.CloseNow()
 	res, err := srv.Client().Get(srv.URL + path)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +89,7 @@ func TestLobbyMedia(t *testing.T) {
 	}
 	post("leave", "tab", 204)
 	select {
-	case <-s.Context().Done():
+	case <-s.CloseRead(ctx).Done():
 	case <-ctx.Done():
 		t.Fatal("media remained connected after leaving")
 	}

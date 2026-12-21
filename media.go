@@ -2,17 +2,28 @@ package main
 
 import (
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"time"
 
-	relay "github.com/akazdayo/emotional-meet/internal/meeting"
 	"github.com/gofiber/fiber/v3/middleware/adaptor"
 )
 
 // Keep WebSocket upgrades on net/http and serve the Fiber lobby on the same origin.
 func (l *lobby) handler() http.Handler {
+	return l.handlerWithRelay(&url.URL{Scheme: "http", Host: "127.0.0.1:3001"})
+}
+
+func (l *lobby) handlerWithRelay(target *url.URL) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", adaptor.FiberApp(l.app()))
-	media := http.StripPrefix("/moq", relay.New())
+	media := http.StripPrefix("/moq", &httputil.ReverseProxy{Rewrite: func(p *httputil.ProxyRequest) {
+		p.SetURL(target)
+		p.Out.URL.RawQuery = ""
+		p.Out.Header.Del("Origin")
+		p.Out.Header.Del("Cookie")
+		p.Out.Header.Del("Authorization")
+	}})
 	mux.HandleFunc("GET /moq/rooms/{room}/{id}", func(w http.ResponseWriter, r *http.Request) {
 		code, id := r.PathValue("room"), r.PathValue("id")
 		l.Lock()
