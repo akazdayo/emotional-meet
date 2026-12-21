@@ -181,9 +181,9 @@ function openMeeting(r) {
  <button class="primary copy">${icon('link')} 招待</button>
  </div>
  <div class="muse" data-mood="normal">
- <button type="button" id="museToggle" class="museCard" aria-controls="museMenu" aria-expanded="false" aria-label="Museの表情を変更（現在：普通）">
+ <button type="button" id="museToggle" class="museCard" aria-controls="museMenu" aria-expanded="false" aria-label="neoの表情を変更（現在：普通）">
  <img id="museImg" src="/muse-normal.svg" alt="普通">
- <span class="museName">Muse</span>
+ <span class="museName">neo</span>
  <span id="museLabel">普通</span>
  </button>
  <div id="museMenu" class="museMenu" hidden>${moods.map((m) => `<button type="button" data-mood="${m.key}" aria-pressed="${m.key === myMood}"><img src="/muse-${m.key}.svg" alt=""><span>${m.label}</span></button>`).join('')}</div>
@@ -262,7 +262,7 @@ function drawMuse() {
   $('#museLabel').textContent = info.label
   $('#museToggle').setAttribute(
     'aria-label',
-    `Museの表情を変更（現在：${info.label}）`,
+    `neoの表情を変更（現在：${info.label}）`,
   )
   document.querySelectorAll('#museMenu button[data-mood]').forEach((el) => {
     el.setAttribute('aria-pressed', el.dataset.mood === info.key)
