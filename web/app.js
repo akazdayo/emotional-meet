@@ -233,7 +233,7 @@ function openMeeting(r) {
   media = startMedia(r.id, id, () => api('/' + r.id + '/session', {id, action:'media'}), icon, notify)
   window.dispatchEvent(
     new CustomEvent('emeet:enter', {
-      detail: { room: r, peerId: id, meetKey: key, name },
+      detail: { room: r, peerId: id, name },
     }),
   )
 }
@@ -701,21 +701,10 @@ window.emotionalMeetBridge = {
     return {
       roomId: activeRoom,
       peerId: id,
-      meetKey: key,
       name,
       myMood,
       members: state?.members ?? [],
     }
-  },
-  setVoiceVisual(active, unmuted) {
-    const btn = $('#voiceToggle')
-    if (!btn) return
-    btn.setAttribute('aria-pressed', String(Boolean(active && unmuted)))
-    btn.classList.toggle('voiceLive', Boolean(active && unmuted))
-    const ic = $('#voiceIcon')
-    if (ic) ic.innerHTML = icon(active && unmuted ? 'mic' : 'mute')
-    const st = $('#voiceStatus')
-    if (st) st.textContent = !active ? 'ミュート' : unmuted ? '通話中' : 'ミュート'
   },
   setAutoMood(nextMood) {
     if (!activeRoom || !moodMap[nextMood] || myMood === nextMood) return false

@@ -33,6 +33,7 @@ type audioPacket struct {
 }
 
 type audioRoom struct {
+	expiry  *time.Timer
 	nextSeq uint32
 	packets []audioPacket
 }
@@ -40,12 +41,40 @@ type audioRoom struct {
 func (r *audioRoom) prune(now time.Time) {
 	cutoff := now.Add(-audioPacketTTL)
 	keep := 0
-	for keep < len(r.packets) && r.packets[keep].createdAt.Before(cutoff) {
+	for keep < len(r.packets) && !r.packets[keep].createdAt.After(cutoff) {
 		keep++
 	}
 	if keep > 0 {
 		r.packets = append([]audioPacket(nil), r.packets[keep:]...)
 	}
+}
+
+// Called under the lobby lock. Capture only the room code and timer, so
+// deleting a room immediately releases its packets even before expiry.
+func (l *lobby) scheduleAudioExpiry(code string) {
+	ar := l.audio[code]
+	if ar == nil || ar.expiry != nil {
+		return
+	}
+	delay := 45 * time.Second
+	if len(ar.packets) > 0 {
+		delay = time.Until(ar.packets[0].createdAt.Add(audioPacketTTL))
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(delay, func() {
+		l.Lock()
+		defer l.Unlock()
+		current := l.audio[code]
+		if current == nil || current.expiry != timer {
+			return
+		}
+		current.expiry = nil
+		current.prune(time.Now())
+		// Keep the sequence cursor through silence while the meeting is occupied.
+		l.participants(code)
+		l.scheduleAudioExpiry(code)
+	})
+	ar.expiry = timer
 }
 
 func (l *lobby) registerEmotionalVC(app *fiber.App) {
@@ -139,8 +168,7 @@ func (l *lobby) pushAudio(c fiber.Ctx) error {
 		return fiber.ErrBadRequest
 	}
 
-	now := time.Now()
-	timestampMs := float64(now.UnixMilli())
+	timestampMs := float64(time.Now().UnixMilli())
 	if rawTs := strings.TrimSpace(c.Get("X-Meet-Timestamp")); rawTs != "" {
 		parsed, err := strconv.ParseFloat(rawTs, 64)
 		if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) {
@@ -160,6 +188,7 @@ func (l *lobby) pushAudio(c fiber.Ctx) error {
 	if g.key == "" || g.key != c.Get("X-Meet-Key") {
 		return fiber.ErrForbidden
 	}
+	now := time.Now()
 	stablePeerID := strings.Clone(g.ID)
 	g.seen = now
 	l.members[code][stablePeerID] = g
@@ -181,9 +210,17 @@ func (l *lobby) pushAudio(c fiber.Ctx) error {
 		payload:     bytes.Clone(body),
 		createdAt:   now,
 	}
+	if len(ar.packets) == maxRoomAudioRing {
+		copy(ar.packets, ar.packets[1:])
+		ar.packets = ar.packets[:maxRoomAudioRing-1]
+	}
 	ar.packets = append(ar.packets, pkt)
-	if len(ar.packets) > maxRoomAudioRing {
-		ar.packets = append([]audioPacket(nil), ar.packets[len(ar.packets)-maxRoomAudioRing:]...)
+	if len(ar.packets) == 1 {
+		if ar.expiry != nil {
+			ar.expiry.Stop()
+			ar.expiry = nil
+		}
+		l.scheduleAudioExpiry(code)
 	}
 
 	c.Set("Cache-Control", "no-store")
@@ -234,6 +271,9 @@ func (l *lobby) pullAudio(c fiber.Ctx) error {
 		}
 		for _, pkt := range ar.packets {
 			if pkt.seq <= after {
+				continue
+			}
+			if _, present := l.members[code][pkt.peerID]; !present {
 				continue
 			}
 			if !includeSelf && pkt.peerID == peerID {

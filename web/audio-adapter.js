@@ -4,6 +4,10 @@
 // and feeds AtmosphereEngine / WorkerAtmosphereEngine via pushPcm16k().
 
 export const TARGET_SAMPLE_RATE = 16000
+export const MAX_ANALYSIS_PEERS = 32
+const FRAME_MS = 20
+const FRAME_SAMPLES = 320
+const LIVE_DELAY_MS = 240 // allow one upload and one poll before committing a room tick
 export const AUDIO_FORMAT_S16LE = 1
 export const AUDIO_FORMAT_F32LE = 2
 
@@ -371,6 +375,7 @@ export class RemoteAudioPlayer {
     this.AudioContextClass = AudioContextClass
     this.context = null
     this.nextTime = new Map()
+    this.sources = new Map()
     this.muted = false
   }
 
@@ -380,7 +385,7 @@ export class RemoteAudioPlayer {
       this.context = new this.AudioContextClass()
     }
     if (this.context.state === 'suspended') {
-      void this.context.resume().catch(() => {})
+      void this.context.resume().catch(error => console.warn('Playback resume failed', error))
     }
     return this.context
   }
@@ -389,15 +394,27 @@ export class RemoteAudioPlayer {
     if (this.muted || !monoFloat32.length) return
     const ctx = this.ensureContext()
     if (!ctx) return
+    const now = ctx.currentTime
+    const maxSamples = Math.floor(sampleRate * 0.4)
+    if (monoFloat32.length > maxSamples) monoFloat32 = monoFloat32.subarray(-maxSamples)
+    let scheduled = this.nextTime.get(peerId) ?? 0
+    if (scheduled + monoFloat32.length / sampleRate > now + 0.5) {
+      this.stopPeer(peerId)
+      scheduled = 0
+    }
+    if (scheduled < now + 0.015) scheduled = now + 0.04
     const buffer = ctx.createBuffer(1, monoFloat32.length, sampleRate)
     buffer.getChannelData(0).set(monoFloat32)
     const source = ctx.createBufferSource()
     source.buffer = buffer
     source.connect(ctx.destination)
-    const now = ctx.currentTime
-    let scheduled = this.nextTime.get(peerId) ?? 0
-    if (scheduled < now + 0.015 || scheduled > now + 0.45) {
-      scheduled = now + 0.04
+    const nodes = this.sources.get(peerId) ?? new Set()
+    this.sources.set(peerId, nodes)
+    nodes.add(source)
+    source.onended = () => {
+      nodes.delete(source)
+      source.disconnect()
+      if (!nodes.size && this.sources.get(peerId) === nodes) this.sources.delete(peerId)
     }
     source.start(scheduled)
     this.nextTime.set(peerId, scheduled + monoFloat32.length / sampleRate)
@@ -405,12 +422,19 @@ export class RemoteAudioPlayer {
 
   stopPeer(peerId) {
     this.nextTime.delete(peerId)
+    for (const source of this.sources.get(peerId) ?? []) {
+      source.onended = null
+      source.stop()
+      source.disconnect()
+    }
+    this.sources.delete(peerId)
   }
 
   close() {
+    for (const id of this.sources.keys()) this.stopPeer(id)
     this.nextTime.clear()
     if (this.context) {
-      void this.context.close().catch(() => {})
+      void this.context.close().catch(error => console.warn('Playback close failed', error))
       this.context = null
     }
   }
@@ -489,15 +513,27 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
   const onLocalPcm16k = options.onLocalPcm16k ?? null
 
   const peers = new Map() // peerId -> { role, displayName, resampler, lastTimeMs }
-  let roomClockMs = 0
+  let roomClockMs = -Infinity
+  let roster = null
+  const playbackOnly = new Map()
+  let pendingFrames = []
+  const delayMs = options.live ? 80 : LIVE_DELAY_MS
+  let liveTimer
+  function onTick() {
+    try {
+      drainFrames()
+    } catch (error) {
+      clearInterval(liveTimer)
+      if (options.onAnalysisError) options.onAnalysisError(error)
+      else throw error
+    }
+  }
+  if (options.live && !usePacketTimestamps) liveTimer = setInterval(onTick, FRAME_MS)
   let disposed = false
 
   // Local microphone capture state
-  let micStream = null
-  let ownsMicStream = false
-  let micContext = null
-  let micSource = null
-  let micNode = null
+  let mic = null
+  let starting = null
   let muted = true
 
   // HTTP relay transport state
@@ -518,6 +554,7 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
       // Role changed: re-register cleanly.
       unregisterPeer(peerId)
     }
+    if (peers.size >= MAX_ANALYSIS_PEERS) throw new RangeError('Maximum 32 analysis peers')
     engine.registerPeer({
       peerId,
       role: resolvedRole,
@@ -529,7 +566,8 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
       role: resolvedRole,
       displayName,
       resampler: new PeerResampler(TARGET_SAMPLE_RATE),
-      lastTimeMs: 0,
+      lastTimeMs: -Infinity,
+      carry: new Float32Array(0),
     }
     peers.set(peerId, entry)
     return entry
@@ -540,10 +578,13 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
     if (!entry) return false
     entry.resampler.reset()
     peers.delete(peerId)
+    pendingFrames = pendingFrames.filter(frame => frame.entry !== entry)
+    options.onPeerRemoved?.(peerId)
     try {
       engine.unregisterPeer(peerId)
-    } catch {
-      // Engine may already have been disposed during teardown.
+    } catch (error) {
+      if (!disposed) throw error
+      console.warn('Peer cleanup failed', error)
     }
     return true
   }
@@ -562,31 +603,78 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
       const name = typeof item === 'object' ? item?.name : undefined
       wanted.set(id, { id, name })
     }
-    for (const existingId of [...peers.keys()]) {
-      if (!wanted.has(existingId)) unregisterPeer(existingId)
+    roster = wanted
+    // Reserve a slot for self and keep excess participants audible.
+    const ids = [...wanted.keys()].filter(id => id !== selfPeerId)
+    if (wanted.has(selfPeerId)) ids.unshift(selfPeerId)
+    const selected = new Set(ids.slice(0, MAX_ANALYSIS_PEERS))
+    for (const id of peers.keys()) {
+      if (!selected.has(id)) unregisterPeer(id)
     }
-    for (const [id, info] of wanted) {
-      const role = id === selfPeerId ? 'self' : 'remote'
-      registerPeer(id, role, info.name)
+    for (const id of playbackOnly.keys()) {
+      if (!wanted.has(id) || selected.has(id)) {
+        playbackOnly.delete(id)
+        if (!wanted.has(id)) options.onPeerRemoved?.(id)
+      }
+    }
+    for (const id of selected) {
+      registerPeer(id, id === selfPeerId ? 'self' : 'remote', wanted.get(id).name)
     }
     return [...peers.keys()]
   }
 
-  function resolveTimestamp(entry, sampleCount16k, packetTimestampMs) {
-    const durationMs = (sampleCount16k * 1000) / TARGET_SAMPLE_RATE
-    if (usePacketTimestamps && Number.isFinite(packetTimestampMs)) {
-      const resolved = Math.max(roomClockMs, entry.lastTimeMs, packetTimestampMs)
-      entry.lastTimeMs = resolved
-      roomClockMs = Math.max(roomClockMs, resolved)
-      return resolved
+  function drainFrames() {
+    const live = liveTimer !== undefined
+    const limit = live ? nowMs() - delayMs : Infinity
+    let count = 0
+    for (const { entry, time, pcm } of pendingFrames) {
+      if (time > limit) break
+      count++
+      if (time < roomClockMs || (live && time < limit - LIVE_DELAY_MS)) continue
+      engine.pushPcm16k(entry.peerId, pcm, time)
+      roomClockMs = time
     }
-    const now = nowMs()
-    // Advance smoothly across batched packets without collapsing duration or rewinding room clock.
-    const base = Math.max(now - durationMs, entry.lastTimeMs, roomClockMs - durationMs)
-    const endMs = Math.max(roomClockMs, base + durationMs)
-    entry.lastTimeMs = endMs
-    roomClockMs = endMs
-    return endMs
+    if (count) pendingFrames.splice(0, count)
+  }
+
+  // Expand each speaker's packets before sorting, since the SDK splits a
+  // large chunk backwards from its end timestamp. Keep partial frames per peer.
+  function schedule(batch) {
+    const tick = Math.floor(nowMs() / FRAME_MS) * FRAME_MS
+    const live = liveTimer !== undefined
+    for (const [entry, chunks] of batch) {
+      const frames = []
+      for (const { pcm, timestampMs } of chunks) {
+        let data = pcm
+        if (entry.carry.length) {
+          data = new Float32Array(entry.carry.length + pcm.length)
+          data.set(entry.carry)
+          data.set(pcm, entry.carry.length)
+        }
+        let i = 0
+        for (; i + FRAME_SAMPLES <= data.length; i += FRAME_SAMPLES) {
+          const time = timestampMs - (data.length - i - FRAME_SAMPLES) / 16
+          frames.push({ entry, pcm: data.subarray(i, i + FRAME_SAMPLES), time })
+        }
+        entry.carry = data.slice(i)
+      }
+      for (let i = 0; i < frames.length; i++) {
+        const frame = frames[i]
+        if (live && entry.role === 'self' && Number.isFinite(frame.time)) {
+          // The local worklet epoch is in the same performance clock domain.
+          frame.time = Math.round(frame.time / FRAME_MS) * FRAME_MS
+        } else if (!usePacketTimestamps || !Number.isFinite(frame.time)) {
+          const end = live ? tick : Math.max(tick, frames.length * FRAME_MS)
+          frame.time = Math.max(entry.lastTimeMs + FRAME_MS, end - (frames.length - 1 - i) * FRAME_MS)
+        }
+        if (live && (frame.time < tick - LIVE_DELAY_MS || frame.time > tick + 100)) continue
+        if (frame.time < roomClockMs || frame.time <= entry.lastTimeMs) continue
+        entry.lastTimeMs = frame.time
+        pendingFrames.push(frame)
+      }
+    }
+    pendingFrames.sort((a, b) => a.time - b.time)
+    drainFrames()
   }
 
   /**
@@ -594,7 +682,15 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
    * Supports PCM16LE (Int16Array / Uint8Array / ArrayBuffer), Float32Array, planar arrays,
    * or Web Audio AudioBuffer at any sampleRate (8kHz..96kHz) and channel count.
    */
-  function pushAudioChunk({
+  function pushAudioChunk(chunk) {
+    const batch = new Map()
+    const samples16k = collectChunk(chunk, batch)
+    schedule(batch)
+    const last = peers.get(chunk.peerId)?.lastTimeMs
+    return { samples16k, timestampMs: Number.isFinite(last) ? last : nowMs() }
+  }
+
+  function collectChunk({
     peerId,
     samples,
     sampleRate = TARGET_SAMPLE_RATE,
@@ -603,33 +699,37 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
     timestampMs,
     role,
     displayName,
-  }) {
+  }, batch) {
     ensureActive()
     if (!peerId) throw new TypeError('peerId is required')
+    if (roster && !roster.has(peerId)) return 0
     let entry = peers.get(peerId)
-    if (!entry) {
-      if (!autoRegisterUnknownPeers) {
-        throw new Error('Unknown peerId (autoRegisterUnknownPeers=false): ' + peerId)
-      }
-      entry = registerPeer(peerId, role ?? (peerId === selfPeerId ? 'self' : 'remote'), displayName)
+    if (!entry && roster && !onRemoteAudio) return 0
+    if (!entry && !roster) {
+      if (!autoRegisterUnknownPeers) throw new Error('Unknown peerId (autoRegisterUnknownPeers=false): ' + peerId)
+      entry = registerPeer(peerId, role, displayName)
     }
-
     const { mono, sampleRate: detectedRate } = downmixToMono(samples, {
       sampleRate,
       channels,
       format,
     })
     const effectiveRate = detectedRate ?? sampleRate ?? TARGET_SAMPLE_RATE
-    const pcm16k = entry.resampler.process(mono, effectiveRate)
-    if (pcm16k.length === 0) return { samples16k: 0, timestampMs: roomClockMs }
-
-    const resolvedTs = resolveTimestamp(entry, pcm16k.length, timestampMs)
-    engine.pushPcm16k(peerId, pcm16k, resolvedTs)
-
-    if (entry.role === 'remote' && onRemoteAudio) {
-      onRemoteAudio(peerId, pcm16k, TARGET_SAMPLE_RATE, resolvedTs)
+    let resampler = entry?.resampler ?? playbackOnly.get(peerId)
+    if (!resampler) {
+      resampler = new PeerResampler()
+      playbackOnly.set(peerId, resampler)
     }
-    return { samples16k: pcm16k.length, timestampMs: resolvedTs }
+    const pcm = resampler.process(mono, effectiveRate)
+    if (!pcm.length) return 0
+    if (entry) {
+      if (!batch.has(entry)) batch.set(entry, [])
+      batch.get(entry).push({ pcm, timestampMs })
+    }
+    if (peerId !== selfPeerId && entry?.role !== 'self') {
+      onRemoteAudio?.(peerId, pcm, TARGET_SAMPLE_RATE, usePacketTimestamps ? timestampMs : nowMs())
+    }
+    return pcm.length
   }
 
   /**
@@ -640,19 +740,37 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
     const packets = decodeAudioPackets(buffer)
     let maxSeq = 0
     let ingested = 0
-    for (const pkt of packets) {
+    const batch = new Map()
+    const tails = new Map()
+    const selected = []
+    // Count skipped sequence numbers too, including departed peers and history.
+    for (let i = packets.length - 1; i >= 0; i--) {
+      const pkt = packets[i]
       if (pkt.seq > maxSeq) maxSeq = pkt.seq
       if (ignorePeerId && pkt.peerId === ignorePeerId) continue
-      pushAudioChunk({
+      if (roster && !roster.has(pkt.peerId)) continue
+      if (liveTimer !== undefined) {
+        const remaining = tails.get(pkt.peerId) ?? LIVE_DELAY_MS
+        if (remaining <= 0) continue
+        const stride = pkt.channels * (pkt.format === 'f32le' ? 4 : 2)
+        const bytes = Math.floor(remaining * pkt.sampleRate / 1000) * stride
+        if (pkt.rawBytes.length > bytes) pkt.rawBytes = pkt.rawBytes.subarray(pkt.rawBytes.length - bytes)
+        tails.set(pkt.peerId, remaining - pkt.rawBytes.length * 1000 / stride / pkt.sampleRate)
+      }
+      selected.push(pkt)
+    }
+    for (const pkt of selected.reverse()) {
+      collectChunk({
         peerId: pkt.peerId,
         samples: pkt.rawBytes,
         sampleRate: pkt.sampleRate,
         channels: pkt.channels,
         format: pkt.format,
         timestampMs: pkt.timestampMs,
-      })
+      }, batch)
       ingested++
     }
+    schedule(batch)
     return { packetCount: packets.length, ingestedCount: ingested, maxSeq }
   }
 
@@ -662,116 +780,104 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
    */
   async function startLocalMicrophone(micOptions = {}) {
     ensureActive()
-    if (micContext) {
+    if (starting) return starting.promise
+    if (mic) {
       muted = Boolean(micOptions.muted ?? false)
       return
     }
-    const AudioCtx =
-      micOptions.AudioContextClass || globalThis.AudioContext || globalThis.webkitAudioContext
-    if (!AudioCtx) throw new Error('Web Audio API is unavailable in this environment')
+    const capture = { stream: micOptions.stream, owned: !micOptions.stream }
+    starting = capture
+    capture.promise = setupMicrophone(capture, micOptions)
+    return capture.promise
+  }
 
-    let inputStream = micOptions.stream ?? null
-    if (!inputStream) {
-      if (!globalThis.navigator?.mediaDevices?.getUserMedia) {
-        throw new Error('マイク権限は localhost または HTTPS 環境でのみ利用できます')
+  function releaseCapture(capture) {
+    if (!capture) return
+    const { node, source, ctx, track, stream, owned } = capture
+    capture.node = capture.source = capture.ctx = capture.stream = capture.track = null
+    track?.removeEventListener?.('ended', capture.ended)
+    if (owned) stream?.getTracks().forEach(t => t.stop())
+    if (ctx) void ctx.close().catch(error => console.warn('AudioContext close failed', error))
+    if (node) {
+      node.port.onmessage = null
+      node.port.close()
+      node.disconnect()
+    }
+    source?.disconnect()
+  }
+
+  async function setupMicrophone(capture, micOptions) {
+    function checkPending() {
+      ensureActive()
+      if (starting !== capture) throw new Error('Microphone start cancelled')
+    }
+    try {
+      const AudioCtx = micOptions.AudioContextClass || globalThis.AudioContext || globalThis.webkitAudioContext
+      if (!AudioCtx) throw new Error('Web Audio API is unavailable in this environment')
+      if (capture.owned) {
+        if (!globalThis.navigator?.mediaDevices?.getUserMedia) {
+          throw new Error('マイク権限は localhost または HTTPS 環境でのみ利用できます')
+        }
+        capture.stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, noiseSuppression: false, autoGainControl: false, echoCancellation: true },
+        })
       }
-      inputStream = await globalThis.navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          noiseSuppression: false,
-          autoGainControl: false,
-          echoCancellation: true,
-        },
+      checkPending()
+      const track = capture.track = capture.stream.getAudioTracks()[0]
+      if (!track) throw new TypeError('Microphone MediaStream has no audio track')
+      capture.ended = () => {
+        if (starting === capture || mic === capture) {
+          stopLocalMicrophone()
+          options.onMicEnded?.()
+        }
+      }
+      track.addEventListener('ended', capture.ended, { once: true })
+      try {
+        capture.ctx = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE })
+      } catch {
+        capture.ctx = new AudioCtx()
+      }
+      const ctx = capture.ctx
+      const url = URL.createObjectURL(new Blob([WORKLET_PROCESSOR_SOURCE], { type: 'text/javascript' }))
+      try {
+        await ctx.audioWorklet.addModule(url)
+      } finally {
+        URL.revokeObjectURL(url)
+      }
+      checkPending()
+      await ctx.resume()
+      checkPending()
+      if (track.readyState === 'ended') throw new Error('Microphone track ended')
+      const source = capture.source = ctx.createMediaStreamSource(new MediaStream([track]))
+      const node = capture.node = new AudioWorkletNode(ctx, 'emotional-meet-mic', {
+        channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
       })
-      ownsMicStream = true
-    } else {
-      ownsMicStream = false
-    }
-
-    const track = inputStream.getAudioTracks?.()[0]
-    if (!track) {
-      if (ownsMicStream) inputStream.getTracks?.().forEach((t) => t.stop())
-      throw new TypeError('Microphone MediaStream has no audio track')
-    }
-
-    registerPeer(selfPeerId, 'self')
-    let ctx
-    try {
-      ctx = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE })
-    } catch {
-      ctx = new AudioCtx()
-    }
-
-    const blobUrl = URL.createObjectURL(
-      new Blob([WORKLET_PROCESSOR_SOURCE], { type: 'text/javascript' }),
-    )
-    try {
-      await ctx.audioWorklet.addModule(blobUrl)
+      const epoch = nowMs() - ctx.currentTime * 1000
+      node.port.onmessage = ({ data }) => {
+        if (disposed || muted || mic !== capture) return
+        const stamp = epoch + data.time
+        pushAudioChunk({ peerId: selfPeerId, samples: data.pcm, timestampMs: stamp })
+        const pcm16 = float32ToPcm16(data.pcm)
+        onLocalPcm16k?.(pcm16, data.pcm, stamp)
+        activeRelaySink?.(pcm16, stamp)
+      }
+      source.connect(node).connect(ctx.destination)
+      registerPeer(selfPeerId, 'self')
+      muted = Boolean(micOptions.muted ?? false)
+      mic = capture
+    } catch (error) {
+      releaseCapture(capture)
+      throw error
     } finally {
-      URL.revokeObjectURL(blobUrl)
+      if (starting === capture) starting = null
     }
-    await ctx.resume()
-
-    if (disposed) {
-      await ctx.close().catch(() => {})
-      if (ownsMicStream) inputStream.getTracks().forEach((t) => t.stop())
-      return
-    }
-
-    const source = ctx.createMediaStreamSource(new MediaStream([track]))
-    const node = new AudioWorkletNode(ctx, 'emotional-meet-mic', {
-      channelCount: 1,
-      channelCountMode: 'explicit',
-      outputChannelCount: [1],
-    })
-    const epoch = nowMs() - ctx.currentTime * 1000
-    muted = Boolean(micOptions.muted ?? false)
-
-    node.port.onmessage = ({ data }) => {
-      if (disposed || muted) return
-      const pcm = data.pcm
-      const stamp = Math.max(roomClockMs, epoch + data.time)
-      roomClockMs = stamp
-      const selfEntry = peers.get(selfPeerId) ?? registerPeer(selfPeerId, 'self')
-      selfEntry.lastTimeMs = stamp
-      engine.pushPcm16k(selfPeerId, pcm, stamp)
-      const pcm16 = float32ToPcm16(pcm)
-      onLocalPcm16k?.(pcm16, pcm, stamp)
-      activeRelaySink?.(pcm16, stamp)
-    }
-
-    source.connect(node).connect(ctx.destination)
-    track.addEventListener('ended', stopLocalMicrophone, { once: true })
-
-    micStream = inputStream
-    micContext = ctx
-    micSource = source
-    micNode = node
   }
 
   function stopLocalMicrophone() {
     muted = true
-    if (micNode) {
-      micNode.port.onmessage = null
-      try {
-        micNode.port.close()
-      } catch {}
-      micNode.disconnect()
-      micNode = null
-    }
-    if (micSource) {
-      micSource.disconnect()
-      micSource = null
-    }
-    if (micContext) {
-      void micContext.close().catch(() => {})
-      micContext = null
-    }
-    if (micStream && ownsMicStream) {
-      micStream.getTracks?.().forEach((t) => t.stop())
-    }
-    micStream = null
-    ownsMicStream = false
+    const capture = starting ?? mic
+    starting = mic = null
+    releaseCapture(capture)
   }
 
   function setMuted(nextMuted) {
@@ -792,12 +898,44 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
     fetchImpl = globalThis.fetch,
     pollIntervalMs = 120,
     flushIntervalMs = 100,
-    onError,
+    requestTimeoutMs = 5000,
+    onError = error => console.warn('Audio relay request failed', error),
+    onRecovery,
   }) {
     ensureActive()
     if (!roomId || !meetKey) throw new TypeError('roomId and meetKey are required')
     if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required')
     disconnectRelay()
+
+    if (!usePacketTimestamps) liveTimer ??= setInterval(onTick, FRAME_MS)
+    const requests = new Set()
+    const failed = new Set()
+    async function request(url, init) {
+      const controller = new AbortController()
+      requests.add(controller)
+      const timer = setTimeout(() => controller.abort(new Error('Audio request timed out')), requestTimeoutMs)
+      try {
+        const response = await fetchImpl(url, { ...init, signal: controller.signal })
+        if (!response.ok) {
+          const error = new Error('Audio relay ' + init.method + ' HTTP ' + response.status)
+          error.status = response.status
+          throw error
+        }
+        const body = init.method === 'GET' ? await response.arrayBuffer() : null
+        if (!stopped && failed.delete(init.method) && !failed.size) onRecovery?.()
+        return { headers: response.headers, body }
+      } catch (error) {
+        if (!stopped) {
+          failed.add(init.method)
+          onError?.(error)
+          if ([401, 403, 404].includes(error.status)) disconnectRelay()
+        }
+        return null
+      } finally {
+        clearTimeout(timer)
+        requests.delete(controller)
+      }
+    }
 
     let afterSeq = 0
     let stopped = false
@@ -812,14 +950,19 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
       outboundQueue.push(pcm16)
       outboundSamples += pcm16.length
       latestStamp = stamp
-      // Cap queued audio to ~1 second if network stalls.
-      while (outboundSamples > TARGET_SAMPLE_RATE && outboundQueue.length > 1) {
+      // Only resume with the most recent quarter second of speech.
+      while (outboundSamples > TARGET_SAMPLE_RATE / 4 && outboundQueue.length > 1) {
         outboundSamples -= outboundQueue.shift().length
       }
     }
 
     async function flushOutbound() {
       if (stopped || pushing || outboundSamples === 0) return
+      if (muted || nowMs() - latestStamp > 500) {
+        outboundQueue.length = 0
+        outboundSamples = 0
+        return
+      }
       pushing = true
       const merged = new Int16Array(outboundSamples)
       let offset = 0
@@ -831,7 +974,7 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
       outboundSamples = 0
       const body = new Uint8Array(merged.buffer, merged.byteOffset, merged.byteLength)
       try {
-        await fetchImpl(`/api/rooms/${encodeURIComponent(roomId)}/audio`, {
+        await request(`/api/rooms/${encodeURIComponent(roomId)}/audio`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/octet-stream',
@@ -844,8 +987,6 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
           },
           body,
         })
-      } catch (err) {
-        onError?.(err)
       } finally {
         pushing = false
       }
@@ -856,14 +997,13 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
       pulling = true
       try {
         const url = `/api/rooms/${encodeURIComponent(roomId)}/audio?peer=${encodeURIComponent(peerId)}&after=${afterSeq}`
-        const res = await fetchImpl(url, {
+        const res = await request(url, {
           method: 'GET',
           headers: { 'X-Meet-Key': meetKey },
         })
-        if (!res.ok || stopped || disposed) return
+        if (!res || stopped || disposed) return
         const seqHeader = Number(res.headers.get('X-Meet-Audio-Seq'))
-        const buf = await res.arrayBuffer()
-        if (stopped || disposed) return
+        const buf = res.body
         if (buf.byteLength > 0) {
           const { maxSeq } = ingestPacketStream(buf, { ignorePeerId: peerId })
           if (maxSeq > afterSeq) afterSeq = maxSeq
@@ -872,7 +1012,7 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
           afterSeq = seqHeader
         }
       } catch (err) {
-        onError?.(err)
+        if (!stopped) onError?.(err)
       } finally {
         pulling = false
       }
@@ -880,23 +1020,29 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
 
     const flushTimer = setInterval(() => void flushOutbound(), flushIntervalMs)
     const pollTimer = setInterval(() => void pollInbound(), pollIntervalMs)
-    void pollInbound()
-
-    relayDisposer = () => {
+    const stop = () => {
       stopped = true
+      for (const controller of requests) controller.abort()
+      if (!options.live) {
+        clearInterval(liveTimer)
+        liveTimer = undefined
+      }
+      pendingFrames = []
       activeRelaySink = null
       clearInterval(flushTimer)
       clearInterval(pollTimer)
       outboundQueue.length = 0
       outboundSamples = 0
     }
+    relayDisposer = stop
+    void pollInbound()
     return {
       flushOutbound,
       pollInbound,
       get afterSeq() {
         return afterSeq
       },
-      disconnect: disconnectRelay,
+      disconnect() { if (relayDisposer === stop) disconnectRelay() },
     }
   }
 
@@ -909,12 +1055,13 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
     if (disposed) return
     disposed = true
     disconnectRelay()
+    clearInterval(liveTimer)
+    playbackOnly.clear()
+    roster = null
     stopLocalMicrophone()
     for (const id of [...peers.keys()]) unregisterPeer(id)
     if (disposeEngine) {
-      try {
-        engine.dispose()
-      } catch {}
+      engine.dispose()
     }
   }
 
@@ -927,7 +1074,7 @@ export function createNonWebRTCAudioAdapter(engine, options = {}) {
       return [...peers.keys()]
     },
     get isMicActive() {
-      return Boolean(micContext)
+      return Boolean(mic)
     },
     get isMuted() {
       return muted
