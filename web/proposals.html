@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Emotional Meet — UI/UX 3案</title>
+    <link rel="icon" href="/muse-normal.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f5fa;
+        color: #1d1a2b;
+        font:
+          15px/1.7 -apple-system,
+          BlinkMacSystemFont,
+          'Hiragino Sans',
+          'Yu Gothic UI',
+          sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: auto;
+        padding: 40px 20px 64px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: -0.03em;
+      }
+      main > p {
+        margin: 8px 0 28px;
+        color: #5f5b73;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      article {
+        display: flex;
+        flex-direction: column;
+        padding: 24px;
+        border-radius: 20px;
+        background: #fff;
+        border: 1px solid #e4e1ed;
+      }
+      article b {
+        font-size: 13px;
+        color: #5630c4;
+      }
+      h2 {
+        margin: 2px 0 6px;
+        font-size: 21px;
+      }
+      article p {
+        margin: 0;
+        color: #5f5b73;
+      }
+      ul {
+        flex: 1;
+        margin: 14px 0 20px;
+        padding-left: 1.2em;
+      }
+      li {
+        margin: 4px 0;
+      }
+      a.open {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 48px;
+        border-radius: 12px;
+        background: #6a3fe0;
+        color: #fff;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      a.open:hover {
+        background: #5630c4;
+      }
+      a:focus-visible {
+        outline: 3px solid #a48bff;
+        outline-offset: 2px;
+      }
+      footer {
+        margin-top: 28px;
+        color: #5f5b73;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>UI/UX 3案</h1>
+      <p>
+        3案とも同じサーバー・同じ API
+        で動きます。別のタブで別の案を開けば、同じ会議に案をまたいで参加できます。
+      </p>
+      <div class="cards">
+        <article>
+          <b>案A</b>
+          <h2>Stage</h2>
+          <p>慣習に沿った没入型。迷わないことを最優先。</p>
+          <ul>
+            <li>入室前に名前と気分を整える</li>
+            <li>暗い舞台にタイル、下に操作バー、右にパネル</li>
+            <li>退出は区切って配置、スマホでは右上へ</li>
+          </ul>
+          <a class="open" href="/a/">案A を開く</a>
+        </article>
+        <article>
+          <b>案B</b>
+          <h2>Circle</h2>
+          <p>感情が主役。輪に座り、場の空気を中央に。</p>
+          <ul>
+            <li>気分は4つの顔を常に出してワンタップ</li>
+            <li>背景色が「いまの空気」で変わる</li>
+            <li>発言はアバターから吹き出しで出る</li>
+          </ul>
+          <a class="open" href="/b/">案B を開く</a>
+        </article>
+        <article>
+          <b>案C</b>
+          <h2>Workspace</h2>
+          <p>常駐・高密度・キーボード中心。ながら作業向け。</p>
+          <ul>
+            <li>一覧・部屋・チャットを並べ、画面遷移なし</li>
+            <li>名前と気分は左下に固定、ショートカット常時表示</li>
+            <li>挙手の順番を番号で表示、ダークモード対応</li>
+          </ul>
+          <a class="open" href="/c/">案C を開く</a>
+        </article>
+      </div>
+      <footer><a href="/">現行の画面</a>はそのまま残しています。</footer>
+    </main>
+  </body>
+</html>

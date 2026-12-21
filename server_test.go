@@ -211,3 +211,31 @@ func TestMeetingSession(t *testing.T) {
 		}
 	}
 }
+
+func TestProposalPages(t *testing.T) {
+	l, err := openLobby(filepath.Join(t.TempDir(), "rooms.sqlite3"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.db.Close()
+	app := l.app()
+	for path, kind := range map[string]string{
+		"/":                 "text/html",
+		"/proposals":        "text/html",
+		"/proposal-core.js": "text/javascript",
+		"/a/":               "text/html",
+		"/a/style.css":      "text/css",
+		"/b/":               "text/html",
+		"/b/app.js":         "text/javascript",
+		"/c/":               "text/html",
+	} {
+		res, err := app.Test(httptest.NewRequest("GET", path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if got := res.Header.Get("Content-Type"); res.StatusCode != 200 || !strings.HasPrefix(got, kind) {
+			t.Fatalf("GET %s: got %d %q, want 200 %s", path, res.StatusCode, got, kind)
+		}
+	}
+}

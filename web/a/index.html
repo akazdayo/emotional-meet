@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Emotional Meet — 案A Stage</title>
+    <link rel="icon" href="/muse-normal.svg" />
+    <link rel="stylesheet" href="/a/style.css" />
+    <script defer src="/proposal-core.js"></script>
+    <script defer src="/a/app.js"></script>
+  </head>
+  <body>
+    <div id="offline" role="alert" hidden>
+      サーバーに接続できません。再接続しています…
+    </div>
+
+    <!-- ロビー：左で「始める」、右で「選ぶ」。スクロールなしで全部見える。 -->
+    <div id="lobby" class="view">
+      <header class="top">
+        <a class="brand" href="/a/"
+          ><span class="logo" data-icon="wave"></span>Emotional Meet</a
+        >
+        <button id="me" class="profile" type="button">
+          <span class="avatar"></span><span class="meName"></span
+          ><i data-icon="edit"></i>
+        </button>
+      </header>
+      <main class="lobbyGrid">
+        <section class="start" aria-labelledby="startTitle">
+          <h1 id="startTitle">声で、つながろう。</h1>
+          <p class="lead">
+            会議を作って仲間を招待するか、届いたコードを貼り付けてください。
+          </p>
+          <button id="create" class="btn primary lg" type="button">
+            <i data-icon="plus"></i>会議を作成
+          </button>
+          <form id="codeForm" class="codeForm" novalidate>
+            <label for="code">コードで参加</label>
+            <div class="codeField">
+              <i data-icon="link"></i>
+              <input
+                id="code"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="512"
+                placeholder="会議コードまたは招待URL"
+              />
+              <button class="btn dark" disabled>参加</button>
+            </div>
+            <p id="codeHint" class="hint" aria-live="polite"></p>
+          </form>
+          <div id="recent"></div>
+          <img class="sky" src="/sky.svg" alt="" />
+        </section>
+        <section class="rooms" aria-labelledby="roomsTitle">
+          <div class="roomsHead">
+            <h2 id="roomsTitle">公開ルーム <span id="count">0</span></h2>
+            <label class="search"
+              ><i data-icon="search"></i
+              ><input
+                id="query"
+                type="search"
+                placeholder="部屋を検索"
+                aria-label="部屋を検索"
+            /></label>
+          </div>
+          <ul id="roomList"></ul>
+        </section>
+      </main>
+    </div>
+
+    <!-- 入室前（グリーンルーム）：名前と気分を整えてから入る。 -->
+    <div id="green" class="view" hidden></div>
+
+    <!-- 会議 -->
+    <div id="meet" class="view" hidden></div>
+
+    <dialog id="modal">
+      <form method="dialog">
+        <div class="modalHead">
+          <h2 id="modalTitle"></h2>
+          <button type="button" id="modalClose" class="iconBtn" aria-label="閉じる">
+            <i data-icon="x"></i>
+          </button>
+        </div>
+        <div id="modalBody"></div>
+        <p id="modalWarn" role="alert"></p>
+        <div class="modalActions">
+          <button type="button" id="modalCancel" class="btn ghost">
+            キャンセル
+          </button>
+          <button id="modalSubmit" class="btn primary"></button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toasts" aria-live="polite"></div>
+  </body>
+</html>
