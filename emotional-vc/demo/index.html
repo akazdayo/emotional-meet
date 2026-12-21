@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abilene meeting · EmotionalVC</title>
+  <link rel="stylesheet" href="./stage.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <strong class="brand"><svg viewBox="0 0 36 32"><path d="M2 13v6m6-11v16M14 3v26m6-19v12m6-16v20m6-14v8"/></svg>EmotionalVC</strong>
+      <div class="privacy"><svg viewBox="0 0 24 24"><path d="M4 5l8-3 8 3v6q0 7-8 11-8-4-8-11Z M8 12l3 3 5-6"/></svg>On-device only</div>
+      <div class="telemetry">DSP <b id="dsp">— µs</b> wav2small <b id="infer">— ms</b></div>
+    </nav>
+  </header>
+  <main>
+    <div class="heading row">
+      <h1>Abilene meeting</h1>
+      <div class="actions">
+        <button id="sound" disabled aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z M16 9q3 3 0 6 M19 6q6 6 0 12"/></svg>
+          Sound Preview <span>Off</span>
+        </button>
+        <button id="mic" disabled aria-pressed="false">
+          <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg>
+          <span>Join with Live Mic</span>
+        </button>
+      </div>
+    </div>
+    <p id="error" role="alert"></p>
+    <section class="panel stage">
+      <div class="scene">
+        <canvas id="waves" aria-hidden="true"></canvas>
+        <div class="mood">
+          <div class="eyebrow"><i></i> Room atmosphere</div>
+          <h2 id="mood">Connecting…</h2>
+          <div class="cue"><span id="phase" role="status">Loading the local voice model</span><span id="countdown"></span></div>
+        </div>
+        <div class="confidence">
+          <span id="confidence">—</span> confidence
+          <div id="room">Calibrating</div>
+        </div>
+      </div>
+      <div class="controls row">
+        <label>
+          <svg viewBox="0 0 24 24"><path d="M3 7h12m-8 5h14M3 17h12"/><circle cx="18" cy="7" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+          <select id="scenario" aria-label="Scenario" disabled>
+            <option value="loop">Abilene sequence</option>
+            <option value="steady">Steady conversation</option>
+            <option value="quiet">Silence</option>
+            <option value="laugh">Laughter bursts</option>
+            <option value="strain">Strained voices</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button id="proposal" disabled title="Alex pitches for 2.5 seconds, then waits 3.2 seconds for a response">
+            <svg viewBox="0 0 24 24"><path d="M3 9h5l12-5v16L8 15H3z M8 9v6l2 6H6l-2-6"/></svg>
+            Trigger Bad Proposal
+          </button>
+          <button id="spike" disabled title="Inject a full-scale 200 ms mic bump into Alex’s input">
+            <svg viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>
+            Inject 200ms Spike
+          </button>
+        </div>
+      </div>
+    </section>
+    <div class="dashboard">
+      <section class="panel plot">
+        <div class="row"><h3>Pressure history</h3><small>Last 20 s</small></div>
+        <div class="legend">
+          <span>Instant miasma <b id="instant">—</b></span>
+          <span>Smoothed miasma <b id="smooth">—</b></span>
+          <span>Tension <b id="tension">—</b></span>
+        </div>
+        <canvas id="history" role="img" aria-label="Instant log miasma versus smoothed miasma and tension over the last 20 seconds"></canvas>
+        <div id="result" role="status">Inject a spike to measure the peak change against the 0.035 target.</div>
+      </section>
+      <section class="panel metrics">
+        <div class="row"><h3>Room metrics</h3><small>Smoothed</small></div>
+        <div id="metrics"></div>
+      </section>
+    </div>
+    <div class="row section"><h3>Speakers <span id="count"></span></h3><small id="source">Simulated peers</small></div>
+    <div id="peers"></div>
+    <div class="row section">
+      <h3>Component preview</h3>
+      <div class="switch" role="group" aria-label="Component layout">
+        <button data-mode="card" aria-pressed="true">Card View</button>
+        <button data-mode="ambient-bar" aria-pressed="false">Ambient Bar View</button>
+      </div>
+    </div>
+    <emotional-atmosphere mode="card" log-kappa="9" calibration-ms="8000"></emotional-atmosphere>
+    <details class="panel snippet">
+      <summary>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+        WebRTC Drop-in Snippet
+      </summary>
+      <div class="row">
+        <small>Use your call’s local stream and remote peer connections. Adjust the SDK path for your app.</small>
+        <div class="actions">
+          <small id="copy-status" role="status"></small>
+          <button id="copy-snippet" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+            Copy Snippet
+          </button>
+        </div>
+      </div>
+      <pre tabindex="0" aria-label="WebRTC integration example"><code id="webrtc-code">&lt;emotional-atmosphere execution-mode="worker"&gt;&lt;/emotional-atmosphere&gt;
+&lt;script type="module"&gt;
+  import { bindWebRTCRoom } from "../dist/index.js";
+  import { localStream, remoteStreams } from "./call.js";
+
+  const element = document.querySelector("emotional-atmosphere");
+  await element.engine.init();
+  const room = bindWebRTCRoom(element.engine, { localStream, remoteStreams });
+  // Call room.update({ localStream, remoteStreams }) when peers join or leave.
+  window.addEventListener("pagehide", () =&gt; room.dispose());
+&lt;/script&gt;</code></pre>
+    </details>
+    <footer>
+      Synthetic voices and scripted event scores simulate the meeting. Sound Preview plays only the simulated voices.
+      Mic audio stays on this device. Scores cannot establish intent or agreement.
+      Model by audEERING · wav2small (CC BY-NC-SA 4.0).
+    </footer>
+  </main>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

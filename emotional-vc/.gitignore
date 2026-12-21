@@ -1,0 +1,5 @@
+/node_modules/
+/target/
+/.pnpm-store/
+__pycache__/
+.DS_Store

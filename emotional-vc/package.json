@@ -1,0 +1,33 @@
+{
+  "name": "emotional-vc",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./react": "./dist/react.js",
+    "./engine": "./dist/engine.js"
+  },
+  "files": [
+    "dist",
+    "MODEL-NOTICE.md"
+  ],
+  "scripts": {
+    "build:wasm": "cargo build --release --target wasm32-unknown-unknown && mkdir -p dist && cp target/wasm32-unknown-unknown/release/atmosphere_core.wasm dist/",
+    "build": "npm run build:wasm && tsc",
+    "test": "cargo test && npm run build && node --test tests/*.mjs",
+    "benchmark": "npm run build && node benchmarks/run.mjs",
+    "demo": "python3 -m http.server 8080 --bind 127.0.0.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/react": "^19.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}
