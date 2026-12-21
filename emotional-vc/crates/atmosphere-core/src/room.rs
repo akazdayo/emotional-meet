@@ -105,8 +105,10 @@ impl Room {
         self.sync_coeffs(dt_ms, config);
         let n = peers.len().min(32);
         let mut count = 0.;
+        let mut voiced_count = 0.;
         let mut active: f32 = 0.;
         let mut progress = 0.;
+        let mut max_progress: f32 = 0.;
         let mut valence = 0.;
         let mut arousal = 0.;
         let mut stress: f32 = 0.;
@@ -130,7 +132,11 @@ impl Room {
                 continue;
             };
             count += 1.;
-            progress += p.progress;
+            if p.progress > 0. {
+                voiced_count += 1.;
+                progress += p.progress;
+                max_progress = max_progress.max(p.progress);
+            }
             let weight = p.progress * p.progress * (3. - 2. * p.progress);
             if p.progress == 0. {
                 *t = Turn::default();
@@ -163,8 +169,10 @@ impl Room {
             }
             total_talk += t.talk_ms;
             longest = longest.max(t.talk_ms);
-            max_dom = max_dom.max(t.dominance);
-            min_dom = min_dom.min(t.dominance);
+            if p.progress > 0. {
+                max_dom = max_dom.max(t.dominance);
+                min_dom = min_dom.min(t.dominance);
+            }
             if t.heat > hot {
                 next = hot;
                 hot = t.heat;
@@ -177,7 +185,11 @@ impl Room {
             *self = Self::default();
             return Output::default();
         }
-        progress /= count;
+        progress = if voiced_count > 0. {
+            progress / voiced_count
+        } else {
+            0.
+        };
         let inv_active = 1. / active.max(1.);
         valence *= inv_active;
         arousal *= inv_active;
@@ -194,10 +206,10 @@ impl Room {
 
         // Shrink a short first turn towards an equal share. Simultaneous
         // speech adds to each talk total, never to elapsed wall-clock time.
-        let imbalance = if count > 1. {
-            let excess =
-                (longest * count - total_talk).max(0.) / ((count - 1.) * (total_talk + 8000.));
-            0.7 * excess + 0.15 * (max_dom - min_dom)
+        let imbalance = if voiced_count > 1. {
+            let excess = (longest * voiced_count - total_talk).max(0.)
+                / ((voiced_count - 1.) * (total_talk + 8000.));
+            0.7 * excess + 0.15 * (max_dom - min_dom).max(0.)
         } else {
             0.
         };
@@ -245,7 +257,7 @@ impl Room {
             instant,
             mood: 0,
         };
-        out.mood = if progress < 0.5 {
+        out.mood = if max_progress < 0.5 {
             0
         } else if out.miasma > 0.58 {
             6
@@ -370,5 +382,41 @@ mod tests {
         let response = run(&mut r, 50, &[quiet, reply]);
         assert!(response.thermal_gap > 0.1 && response.forced_harmony > 0.13);
         assert_eq!(response.mood, 5);
+    }
+
+    #[test]
+    fn silent_peers_do_not_block_calibration_or_reset_mood() {
+        let mut r = Room::default();
+        let uncalibrated_silent = Some(Peer::default());
+        assert_eq!(run(&mut r, 10, &[uncalibrated_silent; 4]).mood, 0);
+
+        let active = Some(speaker());
+        let out = run(
+            &mut r,
+            50,
+            &[
+                active,
+                uncalibrated_silent,
+                uncalibrated_silent,
+                uncalibrated_silent,
+            ],
+        );
+        assert_ne!(out.mood, 0);
+        assert!(out.confidence > 0.9);
+        assert_eq!(out.dominance_imbalance, 0.);
+
+        // A second peer starting to calibrate later must not reset room mood to calibrating.
+        let newcomer = Some(Peer {
+            progress: 0.1,
+            speaking: true,
+            energy: 0.5,
+            ..Peer::default()
+        });
+        let joined = run(
+            &mut r,
+            10,
+            &[active, newcomer, uncalibrated_silent, uncalibrated_silent],
+        );
+        assert_ne!(joined.mood, 0);
     }
 }
