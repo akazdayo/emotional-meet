@@ -222,7 +222,7 @@ function drawLists() {
         }</p>`)
 }
 function closeMenus() {
-  $$('.menu:not([hidden])').forEach((m) => {
+  $$('#lists .menu:not([hidden])').forEach((m) => {
     m.hidden = true
     m.previousElementSibling?.setAttribute('aria-expanded', 'false')
   })
@@ -691,7 +691,10 @@ function route() {
     location.hash = ''
     return toast('会議が見つかりません。コードまたは招待URLを確認してください。')
   }
-  if (Meet.code !== code) enter(code) // 入室前の確認は挟まない。名前と気分は左下でいつでも変えられる。
+  if (Meet.code !== code) {
+    enter(code) // 入室前の確認は挟まない。名前と気分は左下でいつでも変えられる。
+    Meet.tick() // 招待リンクから直接開いたときも、左の一覧をすぐ埋める。
+  }
 }
 window.addEventListener('hashchange', route)
 drawUser()

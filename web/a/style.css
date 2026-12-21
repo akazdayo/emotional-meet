@@ -222,7 +222,7 @@ i[data-icon] {
   border: 2px solid var(--surface);
   flex: none;
 }
-.mini.more {
+.mini.rest {
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
@@ -861,6 +861,7 @@ i[data-icon] {
 }
 .pinBtn {
   position: absolute;
+  z-index: 0;
   right: 8px;
   top: 8px;
   display: grid;
@@ -886,6 +887,11 @@ i[data-icon] {
   .pinBtn {
     opacity: 0.85;
   }
+  /* タッチ端末ではピンが常に見えているので、リアクションはその左に出す。 */
+  .reaction {
+    right: 52px;
+    top: 8px;
+  }
 }
 
 /* ── 会議 ── */
@@ -896,6 +902,7 @@ body[data-view='meet'] {
 }
 #meet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
   color: #f3f1f8;
@@ -1007,6 +1014,17 @@ body[data-view='meet'] {
   background: #4a2fb0e6;
 }
 /* 固定：選んだ人を大きく、ほかの人は右の列に残す（現行は固定すると他の人が消えていた）。 */
+/* 小さなタイルでは気分の文字を省く（表情と枠の色で伝わる）。名前を切らないことを優先する。 */
+@container (max-width: 150px) {
+  .moodText {
+    display: none;
+  }
+  .caption {
+    left: 6px;
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+  }
+}
 .tiles.spot {
   grid-template-columns: minmax(0, 1fr) 208px;
   grid-template-rows: repeat(var(--others, 1), 128px);
@@ -1580,6 +1598,13 @@ body[data-view='meet'] #toasts {
   transform: none;
   justify-items: end;
 }
+/* パネルを開いている間は、その左へ逃がす（招待ボタンや入力欄を隠さない）。 */
+@media (min-width: 761px) {
+  body[data-view='meet'][data-panel='chat'] #toasts,
+  body[data-view='meet'][data-panel='roster'] #toasts {
+    right: 400px;
+  }
+}
 .toast {
   display: flex;
   align-items: center;
@@ -1679,7 +1704,12 @@ body[data-view='meet'] .toast button {
     padding: 0 16px;
   }
   .brand {
+    min-height: 44px;
     font-size: 17px;
+  }
+  .iconBtn {
+    width: 44px;
+    height: 44px;
   }
   .profile .meName {
     max-width: 7em;
@@ -1712,7 +1742,7 @@ body[data-view='meet'] .toast button {
     max-width: 200px;
   }
   .room {
-    grid-template-columns: 44px minmax(0, 1fr) 40px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 10px 12px;
     padding: 14px 8px 14px 14px;
   }
@@ -1768,7 +1798,7 @@ body[data-view='meet'] .toast button {
   }
   #leaveTop {
     display: inline-flex;
-    height: 40px;
+    height: 44px;
     padding: 0 14px;
     font-size: 14px;
   }
@@ -1809,8 +1839,25 @@ body[data-view='meet'] .toast button {
     display: none;
   }
   .pinBtn {
-    right: 4px;
-    top: 4px;
+    right: 2px;
+    top: 2px;
+    width: 44px;
+    height: 44px;
+    background: none;
+  }
+  .pinBtn::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    z-index: -1;
+    border-radius: 50%;
+    background: #ffffffc4;
+  }
+  .pinBtn[aria-pressed='true'] {
+    background: none;
+  }
+  .pinBtn[aria-pressed='true']::before {
+    background: var(--accent);
   }
   .tiles.spot {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1907,6 +1954,10 @@ body[data-view='meet'] .toast button {
   }
   .modalActions .btn {
     flex: 1;
+  }
+  .toast button {
+    height: 44px;
+    padding: 0 16px;
   }
   body[data-view='meet'] #toasts {
     left: 50%;

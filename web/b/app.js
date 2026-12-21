@@ -140,7 +140,7 @@ function stack(members, max = 5) {
     `<span class="stack">` +
     members.slice(0, max).map(miniAvatar).join('') +
     (members.length > max
-      ? `<span class="mini more">+${members.length - max}</span>`
+      ? `<span class="mini rest">+${members.length - max}</span>`
       : '') +
     `</span>`
   )
@@ -166,7 +166,7 @@ function drawRooms() {
             ? stack(r.members) +
               `<span class="airTag"><i></i>${AIR[air]}・${r.members.length}人</span>`
             : '<span class="quiet">しずか・まだ誰もいません</span>'
-        }<span class="go">入る${icon('arrow')}</span></span>
+        }<span class="enterPill">入る${icon('arrow')}</span></span>
       </button>
       <button type="button" class="iconBtn more" aria-label="${esc(r.name)} のメニュー" aria-expanded="false">${icon('dots')}</button>
       <div class="menu" hidden>
@@ -202,7 +202,7 @@ $('#lobbyMoods').innerHTML = moodButtons()
 $('#query').oninput = drawRooms
 $('#me').onclick = () => askName()
 function closeMenus() {
-  $$('.menu:not([hidden])').forEach((m) => {
+  $$('#roomList .menu:not([hidden])').forEach((m) => {
     m.hidden = true
     m.previousElementSibling?.setAttribute('aria-expanded', 'false')
   })
@@ -417,14 +417,16 @@ function seat() {
     el.classList.toggle('lower', y > cy + 1)
     el.classList.toggle('right', x > W / 2 + 1)
     el.classList.toggle('left', x < W / 2 - 1)
-    // 真上の席だけは横へ出す（下に出すと中央の「空気」に重なる）。
-    el.classList.toggle('top', Math.abs(x - W / 2) <= 1 && y < cy)
+    // 真上の席は横へ出す（下に出すと中央の「空気」に重なる）。自分の席も CSS で同じ扱い。
+    el.classList.toggle('north', Math.abs(x - W / 2) <= 1 && y < cy)
   })
   box.style.setProperty('--side-w', Math.max(110, W / 2 - s / 2 - 28) + 'px')
   const hearth = Math.round(
     Math.max(96, Math.min(280, 2 * Math.min(rx, ry) - s - 36)),
   )
   box.style.setProperty('--hearth', hearth + 'px')
+  // 縦に使える高さ（真上の席の名札から自分の席まで）。注目中の顔の大きさを決める。
+  box.style.setProperty('--hearth-h', Math.round(2 * ry - s - 2 * label - 4) + 'px')
   box.style.setProperty('--cy', cy + 'px')
 }
 function drawPeople() {
@@ -543,7 +545,7 @@ function drawRoster(members) {
           <span class="mini tone${tone(m.id)} mood-${mood}">${mascot(m.id, mood)}</span>
           <span class="memberName">${esc(m.name)}${m.id === Meet.id ? '<small>自分</small>' : ''}</span>
           ${m.reaction ? `<span>${esc(m.reaction)}</span>` : ''}
-          ${m.raised ? '<span class="airTag hand">✋ 挙手中</span>' : ''}
+          ${m.raised ? '<span class="airTag up">✋ 挙手中</span>' : ''}
           <span class="airTag mood-${mood}"><i></i>${MOOD[mood].label}</span>
         </li>`
       })
@@ -735,13 +737,17 @@ function route() {
   // 入室前の確認画面は挟まない。気分はロビーで選び済み、名前だけ初回に一度聞く。
   if (!Meet.named) {
     show('lobby')
+    asking = true
     return askName(() => enter(code))
   }
   enter(code)
 }
 window.addEventListener('hashchange', route)
 // 名前を聞くシートを閉じて入室をやめたら、URL もロビーに戻す。
+let asking = false
 modal.addEventListener('close', () => {
+  if (!asking || modal.open) return // 直前のシート（コード入力）の close は無視する
+  asking = false
   if (location.hash && !Meet.code && !Meet.named) location.hash = ''
 })
 drawMe()

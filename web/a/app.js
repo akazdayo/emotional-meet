@@ -14,7 +14,7 @@ function show(name) {
 // ───────── 通知とダイアログ ─────────
 function toast(message, action, ms = 4000) {
   const el = document.createElement('div')
-  el.className = 'toast'
+  el.className = 'toast' + (action?.kind ? ' ' + action.kind : '')
   el.innerHTML = `<span>${esc(message)}</span>`
   if (action) {
     const b = document.createElement('button')
@@ -102,7 +102,7 @@ function stack(members, max = 4) {
     `<span class="stack">` +
     members.slice(0, max).map(miniAvatar).join('') +
     (members.length > max
-      ? `<span class="mini more">+${members.length - max}</span>`
+      ? `<span class="mini rest">+${members.length - max}</span>`
       : '') +
     `</span>`
   )
@@ -186,7 +186,7 @@ $('#roomList').onclick = (e) => {
   if (!e.target.closest('.menu')) location.hash = code
 }
 function closeMenus() {
-  $$('.menu:not([hidden])').forEach((m) => {
+  $$('#roomList .menu:not([hidden])').forEach((m) => {
     m.hidden = true
     m.previousElementSibling?.setAttribute('aria-expanded', 'false')
   })
@@ -297,7 +297,7 @@ function showGreen(code) {
       </div>
       <p>ほかの参加者にはこう見えます</p>
     </div>
-    <form id="greenForm">
+    <form id="greenForm" novalidate>
       <p class="eyebrow">参加の準備</p>
       <h1 id="greenTitle"></h1>
       <p id="greenSub" class="lead"></p>
@@ -464,6 +464,9 @@ function openMeeting(room) {
 }
 function setPanel(next) {
   ui.panel = next
+  document.body.dataset.panel = next || ''
+  // チャットを開いたら、その予告だった通知は役目を終える。
+  if (next === 'chat') $$('.chatToast').forEach((el) => el.remove())
   $('#panel').hidden = $('#scrim').hidden = !next
   $('#chat').hidden = next !== 'chat'
   $('#roster').hidden = next !== 'roster'
@@ -661,6 +664,7 @@ function drawChat() {
     if (latest.sender !== Meet.id)
       toast(`${latest.name}：${latest.text}`, {
         label: '開く',
+        kind: 'chatToast',
         run: () => setPanel('chat'),
       })
   }

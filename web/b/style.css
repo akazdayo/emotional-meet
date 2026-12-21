@@ -248,7 +248,7 @@ i[data-icon] {
 .mini.mood-normal {
   box-shadow: none;
 }
-.mini.more {
+.mini.rest {
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
@@ -277,7 +277,7 @@ i[data-icon] {
   border-radius: 50%;
   background: var(--mood, #9b8af2);
 }
-.airTag.hand {
+.airTag.up {
   background: var(--ink);
   color: #fff;
 }
@@ -602,7 +602,7 @@ i[data-icon] {
   font-size: 13px;
   color: var(--muted);
 }
-.go {
+.enterPill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -615,7 +615,7 @@ i[data-icon] {
   font-size: 13.5px;
   font-weight: 700;
 }
-.go .ico {
+.enterPill .ico {
   width: 16px;
   height: 16px;
 }
@@ -698,12 +698,13 @@ i[data-icon] {
 /* ── 会議 ── */
 #meet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
 }
 .meetTop {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: 8px;
   padding: 10px 12px 4px;
@@ -711,6 +712,8 @@ i[data-icon] {
 /* 退出は左上。親指からいちばん遠く、戻る操作の定位置でもある。 */
 .leaveBtn {
   justify-self: start;
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -946,9 +949,13 @@ i[data-icon] {
   right: 0;
   transform: none;
 }
-.seat.top .bubble {
+/* 真上の席と自分（真下）は、中央の「空気」に重ならないよう横へ出す。 */
+.seat.north .bubble,
+.seat.me .bubble {
   left: calc(100% + 12px);
+  right: auto;
   top: 12%;
+  bottom: auto;
   transform: none;
   max-width: min(240px, var(--side-w, 200px));
 }
@@ -1019,7 +1026,7 @@ i[data-icon] {
   background: var(--mood);
 }
 .spotFace {
-  width: min(72%, 190px);
+  width: clamp(72px, calc(var(--hearth-h, 300px) - 160px), min(190px, 72%));
   aspect-ratio: 1;
   padding: 8%;
   border-radius: 50%;
@@ -1028,6 +1035,18 @@ i[data-icon] {
   box-shadow:
     0 0 0 5px var(--mood),
     0 14px 34px #2a223833;
+}
+/* 注目中は操作できるカードにする。吹き出しより手前に置き、「注目を解除」を隠させない。 */
+.hearth.spot {
+  z-index: 4;
+  padding: 14px 10px 12px;
+  border-radius: 28px;
+  background: #ffffffc7;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 30px #2a22381f;
+}
+.seat.pinned .bubble {
+  display: none;
 }
 .hearth.spot strong {
   margin-top: 10px;
@@ -1273,7 +1292,7 @@ i[data-icon] {
   height: 20px;
   padding: 0 6px;
   border-radius: 10px;
-  background: #e23d62;
+  background: #c9234b;
   color: #fff;
   font-size: 11.5px;
   line-height: 20px;
@@ -1491,6 +1510,9 @@ body[data-view='meet'] #toasts {
     height: 52px;
     padding: 0 16px;
   }
+  .brand {
+    min-height: 44px;
+  }
   .column {
     padding: 4px 12px 124px;
   }
@@ -1540,6 +1562,7 @@ body[data-view='meet'] #toasts {
   .search {
     flex: 1;
     width: auto;
+    min-width: 0;
     max-width: 190px;
   }
   .cards {
@@ -1663,6 +1686,10 @@ body[data-view='meet'] #toasts {
   }
   body[data-view='meet'] #toasts {
     top: 60px;
+  }
+  .toast button {
+    height: 44px;
+    border-radius: 22px;
   }
 }
 @keyframes sheetIn {

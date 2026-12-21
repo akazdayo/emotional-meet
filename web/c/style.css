@@ -364,7 +364,7 @@ kbd {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #d93a5c;
+  background: #c9234b;
   color: #fff;
   font-size: 11px;
   line-height: 18px;
@@ -1421,8 +1421,14 @@ dialog::backdrop {
     background: none;
   }
   #leaveTop {
-    height: 40px;
+    height: 44px;
     padding: 0 10px;
+  }
+  .brand {
+    height: 44px;
+  }
+  #modalBody .check {
+    min-height: 44px;
   }
   .roomTools {
     gap: 0;
@@ -1471,10 +1477,12 @@ dialog::backdrop {
   }
   .pinBtn {
     opacity: 0.7;
-    width: 36px;
-    height: 36px;
-    top: 0;
-    right: 0;
+    width: 44px;
+    height: 44px;
+    top: -4px;
+    right: -4px;
+    place-items: start end;
+    padding: 10px;
   }
   .reaction {
     left: calc(50% + 10px);
@@ -1568,6 +1576,24 @@ dialog::backdrop {
   #toasts {
     bottom: auto;
     top: 62px;
+  }
+  /* 3列のカードは狭いので、リアクションは右上のピンに重ならない位置と大きさにする。 */
+  .reaction {
+    left: calc(50% + 6px);
+    top: 6px;
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  .card.pinned .reaction {
+    left: calc(50% + 22px);
+    width: 38px;
+    height: 38px;
+    font-size: 22px;
+  }
+  .toast button {
+    height: 44px;
+    padding: 0 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
