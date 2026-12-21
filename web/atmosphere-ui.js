@@ -3,7 +3,7 @@ import { defineEmotionalAtmosphere } from '/emotional-vc/dist/index.js'
 import {
   createNonWebRTCAudioAdapter,
   encodeAudioPacket,
-  RemoteAudioPlayer,
+  MAX_ANALYSIS_PEERS,
 } from '/audio-adapter.js'
 
 defineEmotionalAtmosphere()
@@ -73,7 +73,6 @@ function disposeActiveSession() {
   if (s.simTimer) clearInterval(s.simTimer)
   s.cleanupListeners?.()
   s.adapter?.dispose({ disposeEngine: false })
-  s.player?.close()
 }
 
 function deriveMuseMood(emotion) {
@@ -226,34 +225,34 @@ function buildAtmospherePanel(container) {
   `
 }
 
-async function mountMeetingAtmosphere({ room, peerId, meetKey }) {
+async function mountMeetingAtmosphere({ room, peerId }) {
   disposeActiveSession()
 
   const bar = document.getElementById('roomAtmosphereBar')
   const panelEl = document.getElementById('atmospherePanel')
-  const voiceBtn = document.getElementById('voiceToggle')
   if (!bar || !panelEl) return
 
   buildAtmospherePanel(panelEl)
 
-  const player = new RemoteAudioPlayer()
+  // MoQ already plays the remote audio. This adapter only feeds analysis.
   const engine = bar.engine
   const adapter = createNonWebRTCAudioAdapter(engine, {
     selfPeerId: peerId,
-    onRemoteAudio(remotePeerId, pcm16k, sampleRate) {
-      player.play(remotePeerId, pcm16k, sampleRate)
-    },
+    live: true,
+    onAnalysisError: failAnalysis,
   })
-
+  const simBtn = document.getElementById('simAbileneBtn')
+  simBtn.disabled = true
   const session = {
     roomId: room.id,
     peerId,
-    meetKey,
     bar,
     engine,
     adapter,
-    player,
-    rosterMembers: [],
+    ready: false,
+    rosterMembers: window.emotionalMeetBridge?.getSession()?.members ?? [],
+    syncCombinedRoster,
+    failAnalysis,
     simActive: false,
     simTimer: null,
     simPeers: [],
@@ -266,6 +265,10 @@ async function mountMeetingAtmosphere({ room, peerId, meetKey }) {
     const base = session.rosterMembers.length
       ? session.rosterMembers
       : [{ id: peerId, name: window.emotionalMeetBridge?.getSession()?.name || '自分' }]
+    const full = base.length + 2 > MAX_ANALYSIS_PEERS
+    if (full && session.simActive) stopSimulation()
+    simBtn.disabled = full
+    simBtn.title = full ? '模擬会話には空きが2人分必要です' : ''
     const combined = session.simActive ? [...base, ...session.simPeers] : base
     adapter.syncRoster(combined, peerId)
   }
@@ -345,7 +348,11 @@ async function mountMeetingAtmosphere({ room, peerId, meetKey }) {
     })
 
     const peerCountEl = document.getElementById('atmoPeerCount')
-    if (peerCountEl) peerCountEl.textContent = `${ snapshot.activeSpeakerCount }/${ peers.length } 発話中`
+    if (peerCountEl) {
+      const extra = Math.max(0, session.rosterMembers.length - MAX_ANALYSIS_PEERS)
+      peerCountEl.textContent = `${snapshot.activeSpeakerCount}/${peers.length} 発話中` +
+        (extra ? `（ほか${extra}人は通話のみ）` : '')
+    }
 
     const peersListEl = document.getElementById('atmoPeersList')
     if (peersListEl) {
@@ -409,45 +416,37 @@ async function mountMeetingAtmosphere({ room, peerId, meetKey }) {
         channels: 1,
         format: 'f32le',
       })
-    } catch {}
+    } catch (error) {
+      failAnalysis(error)
+    }
   }
   window.addEventListener('emeet:moq-audio', onMoqAudio)
 
-  const onVoiceClick = async () => {
-    if (activeSession !== session) return
-    player.ensureContext()
-    try {
-      if (!adapter.isMicActive) {
-        voiceBtn.disabled = true
-        await adapter.startLocalMicrophone({ muted: false })
-        window.emotionalMeetBridge?.setVoiceVisual(true, true)
-        window.emotionalMeetBridge?.notify('マイク音声（非WebRTC PCMリレー＋エッジ感情推論）を開始しました')
-      } else {
-        const nextMuted = adapter.setMuted(!adapter.isMuted)
-        window.emotionalMeetBridge?.setVoiceVisual(true, !nextMuted)
-      }
-    } catch (err) {
-      window.emotionalMeetBridge?.setVoiceVisual(false, false)
-      window.emotionalMeetBridge?.notify(
-        'マイクを開始できませんでした: ' + (err?.message || String(err)),
-      )
-    } finally {
-      voiceBtn.disabled = false
-    }
+  function stopSimulation() {
+    session.simActive = false
+    clearInterval(session.simTimer)
+    session.simTimer = null
+    session.simPeers = []
+    simBtn.textContent = '非WebRTC模擬会話で空気感を試す'
+    simBtn.setAttribute('aria-pressed', 'false')
   }
-  voiceBtn?.addEventListener('click', onVoiceClick)
 
-  const simBtn = document.getElementById('simAbileneBtn')
-  const onSimClick = () => {
+  function failAnalysis(error) {
     if (activeSession !== session) return
+    console.error('EmotionalVC analysis failed', error)
+    stopSimulation()
+    simBtn.disabled = true
+    disposeActiveSession()
+    const message = '音声分析を停止しました。再入室してお試しください。'
+    panelEl.textContent = message
+    window.emotionalMeetBridge?.notify(message)
+  }
+
+  const onSimClick = () => {
+    if (activeSession !== session || !session.ready || simBtn.disabled) return
     if (session.simActive) {
-      session.simActive = false
-      clearInterval(session.simTimer)
-      session.simTimer = null
-      session.simPeers = []
+      stopSimulation()
       syncCombinedRoster()
-      simBtn.textContent = '非WebRTC模擬会話で空気感を試す'
-      simBtn.setAttribute('aria-pressed', 'false')
       return
     }
     const gen = createDemoPacketGenerator()
@@ -458,8 +457,12 @@ async function mountMeetingAtmosphere({ room, peerId, meetKey }) {
     simBtn.setAttribute('aria-pressed', 'true')
     session.simTimer = setInterval(() => {
       if (activeSession !== session || !session.simActive) return
-      const { merged } = gen.nextBatch(performance.now())
-      adapter.ingestPacketStream(merged, { ignorePeerId: peerId })
+      try {
+        const { merged } = gen.nextBatch(performance.now())
+        adapter.ingestPacketStream(merged, { ignorePeerId: peerId })
+      } catch (error) {
+        failAnalysis(error)
+      }
     }, 20)
   }
   simBtn?.addEventListener('click', onSimClick)
@@ -467,7 +470,6 @@ async function mountMeetingAtmosphere({ room, peerId, meetKey }) {
   session.cleanupListeners = () => {
     bar.removeEventListener('atmosphere-change', onAtmosphereChange)
     window.removeEventListener('emeet:moq-audio', onMoqAudio)
-    voiceBtn?.removeEventListener('click', onVoiceClick)
     simBtn?.removeEventListener('click', onSimClick)
   }
 
@@ -475,11 +477,9 @@ async function mountMeetingAtmosphere({ room, peerId, meetKey }) {
     await engine.init()
     if (activeSession !== session) return
     session.ready = true
-    const currentInfo = window.emotionalMeetBridge?.getSession()
-    session.rosterMembers = currentInfo?.members ?? []
     syncCombinedRoster()
   } catch (err) {
-    console.error('Failed to initialize EmotionalVC engine', err)
+    failAnalysis(err)
   }
 }
 
@@ -490,10 +490,12 @@ window.addEventListener('emeet:enter', (ev) => {
 window.addEventListener('emeet:roster', (ev) => {
   if (!activeSession || activeSession.roomId !== ev.detail.roomId) return
   activeSession.rosterMembers = ev.detail.members ?? []
-  const combined = activeSession.simActive
-    ? [...activeSession.rosterMembers, ...activeSession.simPeers]
-    : activeSession.rosterMembers
-  activeSession.adapter.syncRoster(combined, ev.detail.peerId)
+  if (!activeSession.ready) return
+  try {
+    activeSession.syncCombinedRoster()
+  } catch (error) {
+    activeSession.failAnalysis(error)
+  }
 })
 
 window.addEventListener('emeet:leave', () => {

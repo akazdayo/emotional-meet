@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestEmotionalVCAssetsAndDebugRoute(t *testing.T) {
@@ -246,4 +247,32 @@ func TestNonWebRTCAudioRelay(t *testing.T) {
 	if _, exists := l.audio[roomID]; exists {
 		t.Fatalf("expected room audio buffer to be evicted when last member leaves")
 	}
+}
+
+func TestAudioExpiryWithoutRequests(t *testing.T) {
+	const code = "idle"
+	l := &lobby{
+		audio:   map[string]*audioRoom{code: {nextSeq: 42, packets: []audioPacket{{createdAt: time.Now().Add(-audioPacketTTL + 15*time.Millisecond), payload: []byte{1}}}}},
+		members: map[string]map[string]guest{code: {"peer": {seen: time.Now()}}},
+	}
+	l.Lock()
+	l.scheduleAudioExpiry(code)
+	l.Unlock()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+		l.Lock()
+		ar := l.audio[code]
+		if ar != nil && ar.packets == nil {
+			seq := ar.nextSeq
+			ar.expiry.Stop()
+			l.Unlock()
+			if seq != 42 {
+				t.Fatal("silence reset the cursor")
+			}
+			return
+		}
+		l.Unlock()
+	}
+	t.Fatal("idle room retained its audio past expiry")
 }
