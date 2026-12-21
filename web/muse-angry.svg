@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+<defs>
+  <linearGradient id="body-angry" x2=".2" y2="1">
+    <stop stop-color="#fff"/>
+    <stop offset=".68" stop-color="#fff3f5"/>
+    <stop offset="1" stop-color="#ffd3db"/>
+  </linearGradient>
+</defs>
+<!-- Subtle anger steam puffs -->
+<g fill="#ffe1e6" stroke="#c73554" stroke-width="2.4" stroke-linecap="round">
+  <circle cx="30" cy="68" r="8"/>
+  <circle cx="40" cy="56" r="5"/>
+</g>
+<g stroke="#362952" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(120 130) rotate(-6) scale(.9)">
+    <path d="M-82 -19C-86 -139 81 -133 80 -17" stroke-width="17"/>
+    <path d="M-82 -19C-86 -139 81 -133 80 -17" stroke="#9672fb" stroke-width="9.5"/>
+    <rect x="-94" y="-32" width="36" height="61" rx="17" fill="#7550db"/>
+    <path fill="url(#body-angry)" d="M-72 -5C-77 -107 68 -111 72 -11C72 33 105 51 97 80Q94 94 70 83Q58 78 50 89Q33 110 11 90Q1 81 -11 92Q-39 111 -55 84Q-71 60 -72 -5Z"/>
+    <path fill="#fff4f6" d="M-59 44C-91 53 -108 9 -95 3Q-86 -3 -65 16M55 13C43 13 14 37 29 50Q41 60 61 37"/>
+    <!-- Furrowed V-shaped eyebrows -->
+    <path d="M-59 -24L-35 -14" stroke-width="4.6"/>
+    <path d="M16 -24L-8 -14" stroke-width="4.6"/>
+    <!-- Sharp intense eyes -->
+    <g fill="#362952" stroke="none">
+      <ellipse cx="-46" cy="-7" rx="5.5" ry="7"/>
+      <ellipse cx="3" cy="-7" rx="5.5" ry="7"/>
+      <circle cx="-48" cy="-10" r="1.8" fill="#fff"/>
+      <circle cx="1" cy="-10" r="1.8" fill="#fff"/>
+    </g>
+    <!-- Grumpy frown mouth -->
+    <path d="M-34 8Q-22 -5 -10 8" stroke-width="4"/>
+    <!-- Reddish angry blush -->
+    <g fill="#ff7d92" stroke="none" opacity=".82">
+      <ellipse cx="-57" cy="7" rx="11" ry="5.5"/>
+      <ellipse cx="14" cy="7" rx="11.5" ry="5.5"/>
+    </g>
+    <rect x="49" y="-34" width="37" height="63" rx="18" fill="#6740c5"/>
+    <rect x="59" y="-32" width="34" height="59" rx="17" fill="#aa8aff"/>
+    <path d="M70 -17v12m6-17v22m6-16v10" stroke="#fff" stroke-width="3.2"/>
+    <path d="M66 26Q63 46 -1 36"/>
+    <rect x="-17" y="29" width="25" height="13" rx="6" fill="#56416f"/>
+  </g>
+  <!-- Red anime anger mark -->
+  <g transform="translate(192 52) rotate(10)" stroke="#e63956" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M-14 -4Q-4 -4 -4 -14"/>
+    <path d="M4 -14Q4 -4 14 -4"/>
+    <path d="M14 4Q4 4 4 14"/>
+    <path d="M-4 14Q-4 4 -14 4"/>
+  </g>
+</g>
+</svg>

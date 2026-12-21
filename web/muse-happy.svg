@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+<defs>
+  <linearGradient id="body-happy" x2=".2" y2="1">
+    <stop stop-color="#fff"/>
+    <stop offset=".75" stop-color="#fffaf3"/>
+    <stop offset="1" stop-color="#ffe7c7"/>
+  </linearGradient>
+  <path id="shine-happy" d="M0 -11Q1 -1 9 0Q1 1 0 11Q-1 1 -9 0Q-1 -1 0 -11Z"/>
+</defs>
+<g fill="#ffcc5a" stroke="#362952" stroke-width="2.2" stroke-linejoin="round">
+  <use href="#shine-happy" transform="translate(34 52) scale(1.15)"/>
+  <use href="#shine-happy" transform="translate(210 176) scale(.85)"/>
+  <use href="#shine-happy" transform="translate(30 184) scale(.65)"/>
+</g>
+<g stroke="#362952" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#9c7bf7" stroke-width="2.8" d="M188 52V28l24 -7v24c0 8 -14 10 -14 3q0 -7 9 -6V30l-14 4v18c0 9 -14 11 -14 4q0 -6 9 -4Z"/>
+  <g transform="translate(120 124) rotate(-6) scale(.91)">
+    <path d="M-82 -19C-86 -139 81 -133 80 -17" stroke-width="17"/>
+    <path d="M-82 -19C-86 -139 81 -133 80 -17" stroke="#9672fb" stroke-width="9.5"/>
+    <rect x="-94" y="-32" width="36" height="61" rx="17" fill="#7550db"/>
+    <path fill="url(#body-happy)" d="M-72 -5C-77 -107 68 -111 72 -11C72 33 105 51 97 80Q94 94 70 83Q58 78 50 89Q33 110 11 90Q1 81 -11 92Q-39 111 -55 84Q-71 60 -72 -5Z"/>
+    <path fill="#fff" d="M-59 42C-92 48 -111 2 -96 -5Q-86 -10 -65 14M55 12C43 12 14 36 29 49Q41 59 61 36"/>
+    <!-- Joyful curved smiling eyes -->
+    <path d="M-56 -8Q-47 -21 -38 -8" stroke-width="4.5"/>
+    <path d="M-5 -8Q4 -21 13 -8" stroke-width="4.5"/>
+    <!-- Happy open laughing mouth -->
+    <path d="M-36 -6H-8Q-9 18 -22 18Q-35 18 -36 -6Z" fill="#ff7d9e"/>
+    <path d="M-29 9Q-22 3 -15 9Q-18 15 -22 15Q-26 15 -29 9Z" fill="#ffc2d1" stroke="none"/>
+    <g fill="#ff9eb8" stroke="none">
+      <ellipse cx="-58" cy="5" rx="12" ry="6.5"/>
+      <ellipse cx="14" cy="5" rx="12.5" ry="6.5"/>
+    </g>
+    <rect x="49" y="-34" width="37" height="63" rx="18" fill="#6740c5"/>
+    <rect x="59" y="-32" width="34" height="59" rx="17" fill="#aa8aff"/>
+    <path d="M70 -17v12m6-17v22m6-16v10" stroke="#fff" stroke-width="3.2"/>
+    <path d="M66 26Q63 46 -1 36"/>
+    <rect x="-17" y="29" width="25" height="13" rx="6" fill="#56416f"/>
+  </g>
+  <path d="M23 96l-10 -8m8 22 -12 -1" stroke-width="3.2"/>
+</g>
+</svg>

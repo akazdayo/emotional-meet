@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Emotional Meet</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script defer src="/app.js"></script>
+  <header>
+    <div class="wrap row">
+      <a href="#" class="brand"><span data-icon="wave"></span>Emotional Meet</a>
+      <button id="profile">
+        <span class="avatar"></span><span id="username"></span
+        ><i data-icon="down"></i>
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="error" role="alert" hidden>
+      サーバーに接続できません。再接続しています…
+    </div>
+    <section id="home">
+      <div class="hero">
+        <div class="intro">
+          <h1>声で、つながろう。</h1>
+          <p>プライベート会議を作って、仲間を招待しよう。</p>
+          <div class="actions">
+            <button class="primary" id="create">
+              <i data-icon="plus"></i>会議を作成
+            </button>
+            <button id="join"><i data-icon="link"></i>コードで参加</button>
+          </div>
+        </div>
+        <img src="/sky.svg" alt="" />
+      </div>
+      <div class="row heading">
+        <h2>公開ルーム <small id="count">0</small></h2>
+        <label class="search"
+          ><i data-icon="search"></i
+          ><input
+            id="query"
+            type="search"
+            placeholder="部屋を検索"
+            aria-label="部屋を検索"
+        /></label>
+      </div>
+      <div id="rooms"></div>
+    </section>
+    <section id="inside" hidden></section>
+  </main>
+  <dialog>
+    <form>
+      <div class="row">
+        <h2 id="title"></h2>
+        <button type="button" id="close" aria-label="閉じる">
+          <i data-icon="x"></i>
+        </button>
+      </div>
+      <div id="fields"></div>
+      <p id="warning" role="alert"></p>
+      <button class="primary" id="submit"></button>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</html>

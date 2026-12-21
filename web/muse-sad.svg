@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+<defs>
+  <linearGradient id="body-sad" x2=".2" y2="1">
+    <stop stop-color="#fff"/>
+    <stop offset=".68" stop-color="#f2f6ff"/>
+    <stop offset="1" stop-color="#cde0ff"/>
+  </linearGradient>
+</defs>
+<!-- Subtle raindrops -->
+<g fill="#7bb8ff" stroke="#362952" stroke-width="2" stroke-linejoin="round">
+  <path d="M36 46Q43 60 36 66Q29 60 36 46Z"/>
+  <path d="M204 64Q210 76 204 81Q198 76 204 64Z"/>
+  <path d="M44 184Q49 194 44 198Q39 194 44 184Z" opacity=".8"/>
+</g>
+<g stroke="#362952" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(120 132) rotate(-13) scale(.89)">
+    <path d="M-82 -19C-86 -139 81 -133 80 -17" stroke-width="17"/>
+    <path d="M-82 -19C-86 -139 81 -133 80 -17" stroke="#9672fb" stroke-width="9.5"/>
+    <rect x="-94" y="-32" width="36" height="61" rx="17" fill="#7550db"/>
+    <path fill="url(#body-sad)" d="M-72 -5C-77 -107 68 -111 72 -11C72 33 105 51 97 80Q94 94 70 83Q58 78 50 89Q33 110 11 90Q1 81 -11 92Q-39 111 -55 84Q-71 60 -72 -5Z"/>
+    <path fill="#f5f9ff" d="M-59 44C-91 53 -108 9 -95 3Q-86 -3 -65 16M55 13C43 13 14 37 29 50Q41 60 61 37"/>
+    <!-- Droopy worried eyebrows -->
+    <path d="M-58 -17L-38 -25" stroke-width="3.8"/>
+    <path d="M15 -17L-5 -25" stroke-width="3.8"/>
+    <!-- Teary glistening eyes -->
+    <g fill="#362952" stroke="none">
+      <ellipse cx="-47" cy="-8" rx="6.5" ry="9"/>
+      <ellipse cx="4" cy="-8" rx="6.5" ry="9"/>
+      <circle cx="-49" cy="-12" r="2.8" fill="#fff"/>
+      <circle cx="2" cy="-12" r="2.8" fill="#fff"/>
+      <circle cx="-44" cy="-3" r="1.6" fill="#9fd0ff"/>
+      <circle cx="7" cy="-3" r="1.6" fill="#9fd0ff"/>
+    </g>
+    <!-- Teardrop wells & falling tear -->
+    <g fill="#7bb8ff" stroke="#4f89d6" stroke-width="1.6">
+      <path d="M-52 0Q-47 6 -42 0"/>
+      <path d="M-1 0Q4 6 9 0"/>
+      <path d="M-54 10Q-50 22 -54 27Q-59 22 -54 10Z"/>
+      <path d="M12 10Q17 22 12 27Q7 22 12 10Z"/>
+    </g>
+    <!-- Wavy sad mouth -->
+    <path d="M-34 8Q-28 1 -22 6Q-16 1 -10 8" stroke-width="3.6"/>
+    <g fill="#a6c8ff" stroke="none" opacity=".55">
+      <ellipse cx="-58" cy="8" rx="9" ry="4.5"/>
+      <ellipse cx="14" cy="8" rx="9" ry="4.5"/>
+    </g>
+    <rect x="49" y="-34" width="37" height="63" rx="18" fill="#6740c5"/>
+    <rect x="59" y="-32" width="34" height="59" rx="17" fill="#aa8aff"/>
+    <path d="M70 -17v12m6-17v22m6-16v10" stroke="#fff" stroke-width="3.2"/>
+    <path d="M66 26Q63 46 -1 36"/>
+    <rect x="-17" y="29" width="25" height="13" rx="6" fill="#56416f"/>
+  </g>
+</g>
+</svg>
