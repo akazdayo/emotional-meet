@@ -75,12 +75,23 @@ function disposeActiveSession() {
   s.adapter?.dispose({ disposeEngine: false })
 }
 
-function deriveMuseMood(emotion) {
-  if (!emotion) return null
-  if (emotion.valence >= 0.24 && emotion.arousal >= -0.1) return 'happy'
-  if (emotion.valence <= -0.24 && emotion.arousal >= 0.18) return 'angry'
-  if (emotion.valence <= -0.24 && emotion.arousal < 0.18) return 'sad'
-  if (Math.abs(emotion.valence) < 0.14 && Math.abs(emotion.arousal) < 0.18) return 'normal'
+function deriveMuseMood(peer) {
+  if (!peer?.emotion) return null
+  const { emotion, prosody, calibration } = peer
+  const p = calibration?.progress ?? 0
+  const rawV = Number.isFinite(emotion.rawValence01) ? (emotion.rawValence01 - 0.5) * 2 : 0
+  const rawA = Number.isFinite(emotion.rawArousal01) ? (emotion.rawArousal01 - 0.5) * 2 : 0
+  const mix = p >= 0.35 ? 1 : Math.max(0, Math.min(1, (p - 0.15) / 0.2))
+  const valence = mix * emotion.valence + (1 - mix) * (0.65 * emotion.valence + 0.35 * rawV)
+  const arousal = mix * emotion.arousal + (1 - mix) * (0.65 * emotion.arousal + 0.35 * rawA)
+  const forcedLaugh = prosody?.forcedLaughScore ?? 0
+  const jitter = prosody?.vocalJitter ?? 0
+  const sigh = prosody?.sighBreathiness ?? 0
+
+  if (valence >= 0.14 && forcedLaugh < 0.5) return 'happy'
+  if ((valence <= -0.14 && arousal >= 0.08) || (jitter >= 0.45 && arousal >= 0.1)) return 'angry'
+  if ((valence <= -0.14 && arousal < 0.08) || (sigh >= 0.42 && valence < 0.05)) return 'sad'
+  if (Math.abs(valence) < 0.1 && Math.abs(arousal) < 0.14) return 'normal'
   return null
 }
 
@@ -204,7 +215,7 @@ function buildAtmospherePanel(container) {
 
       <div class="atmoControls">
         <label class="atmoCheck">
-          <input type="checkbox" id="autoMuseSync" />
+          <input type="checkbox" id="autoMuseSync" checked />
           <span>自分の声の感情を neo 表情に自動連動</span>
         </label>
         <button type="button" id="simAbileneBtn" class="atmoSimBtn">
@@ -382,18 +393,18 @@ async function mountMeetingAtmosphere({ room, peerId }) {
       telEl.textContent = `${modeLabel} · DSP ${Math.round(telemetry.wasmFrameProcessTimeUs)} µs · 推論 ${(telemetry.wasmInferenceTimeUs / 1000).toFixed(2)} ms`
     }
 
-    // Optional auto-Muse expression sync for local speaker
+    // Auto-sync neo expression from local speaker's voice emotion (ON by default)
     const autoMuse = document.getElementById('autoMuseSync')
-    if (autoMuse?.checked) {
+    if (autoMuse ? autoMuse.checked : true) {
       const me = peerMap.get(peerId)
       const now = performance.now()
       if (
         me &&
         me.isSpeaking &&
-        me.calibration.progress >= 0.35 &&
-        now - session.lastMuseSyncAt > 4000
+        me.calibration.progress >= 0.15 &&
+        now - session.lastMuseSyncAt > 1500
       ) {
-        const nextMood = deriveMuseMood(me.emotion)
+        const nextMood = deriveMuseMood(me)
         if (nextMood && window.emotionalMeetBridge?.setAutoMood(nextMood)) {
           session.lastMuseSyncAt = now
         }
